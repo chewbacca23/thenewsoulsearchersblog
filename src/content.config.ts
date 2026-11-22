@@ -213,6 +213,10 @@ const calendar = defineCollection({
       place: z.string().optional().default(''),
       url: z.string().optional().default(''),
       note: z.string().optional().default(''),
+      photo: z.string().optional().default(''),
+      photoAlt: z.string().optional().default(''),
+      photoCredit: z.string().optional().default(''),
+      photoCreditUrl: z.string().optional().default(''),
       draft: z.boolean().default(false),
     })
     .transform((data) => ({
@@ -223,6 +227,10 @@ const calendar = defineCollection({
       place: data.place.trim(),
       url: data.url.trim(),
       note: data.note.trim(),
+      photo: data.photo.trim(),
+      photoAlt: data.photoAlt.trim(),
+      photoCredit: data.photoCredit.trim(),
+      photoCreditUrl: data.photoCreditUrl.trim(),
     })),
 });
 

@@ -105,7 +105,19 @@ function groupByDay(list: typeof upcoming) {
                         {dayEntries.map((entry) => {
                           const fresh = isFresh(entry.data.posted);
                           return (
-                          <li class:list={['cal-card', { 'is-new': fresh }]} data-kind={entry.data.kind}>
+                          <li class:list={['cal-card', { 'is-new': fresh, 'has-photo': Boolean(entry.data.photo) }]} data-kind={entry.data.kind}>
+                            {entry.data.photo ? (
+                              <img class="cal-photo" src={entry.data.photo} alt={entry.data.photoAlt || ''} />
+                            ) : null}
+                            {entry.data.photoCredit ? (
+                              <p class="cal-credit">
+                                {entry.data.photoCreditUrl ? (
+                                  <a href={entry.data.photoCreditUrl} target="_blank" rel="noopener noreferrer">{entry.data.photoCredit}</a>
+                                ) : (
+                                  entry.data.photoCredit
+                                )}
+                              </p>
+                            ) : null}
                             {fresh ? <p class="mark-new">New</p> : null}
                             <p class="cal-kind">{kindLabel[entry.data.kind] ?? 'On the calendar'}</p>
                             <h4 class="cal-title">
@@ -139,7 +151,19 @@ function groupByDay(list: typeof upcoming) {
                     {later.map((entry) => {
                       const fresh = isFresh(entry.data.posted);
                       return (
-                      <li class:list={['cal-card', { 'is-new': fresh }]} data-kind={entry.data.kind}>
+                      <li class:list={['cal-card', { 'is-new': fresh, 'has-photo': Boolean(entry.data.photo) }]} data-kind={entry.data.kind}>
+                        {entry.data.photo ? (
+                          <img class="cal-photo" src={entry.data.photo} alt={entry.data.photoAlt || ''} />
+                        ) : null}
+                        {entry.data.photoCredit ? (
+                          <p class="cal-credit">
+                            {entry.data.photoCreditUrl ? (
+                              <a href={entry.data.photoCreditUrl} target="_blank" rel="noopener noreferrer">{entry.data.photoCredit}</a>
+                            ) : (
+                              entry.data.photoCredit
+                            )}
+                          </p>
+                        ) : null}
                         {fresh ? <p class="mark-new">New</p> : null}
                         <p class="cal-when">
                           <time datetime={entry.data.start.toISOString().slice(0, 10)}>
@@ -308,6 +332,36 @@ function groupByDay(list: typeof upcoming) {
     border: 1px solid rgba(215, 224, 232, 0.12);
     border-radius: 0.9rem;
     background: rgba(215, 224, 232, 0.03);
+  }
+
+  .cal-card.has-photo {
+    padding-top: 0;
+    overflow: hidden;
+  }
+
+  .cal-photo {
+    display: block;
+    width: calc(100% + 2.3rem);
+    margin: 0 -1.15rem 0.7rem;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: center 42%;
+  }
+
+  .cal-credit {
+    margin: -0.2rem 0 0.55rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.01em;
+    color: rgba(215, 224, 232, 0.45);
+  }
+
+  .cal-credit a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .cal-credit a:hover {
+    color: var(--amber);
   }
 
   .cal-card[data-kind='watch'] {

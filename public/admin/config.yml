@@ -349,6 +349,10 @@ collections:
       - { label: Place, name: place, widget: string, required: false, hint: "Where people meet." }
       - { label: Link, name: url, widget: string, required: false, hint: "Optional. Club page or a story on this site." }
       - { label: Short note, name: note, widget: text, required: false, hint: "One or two lines. Quote it if you use a colon." }
+      - { label: Photo, name: photo, widget: string, required: false, hint: "Optional. A path like /calendar/giro.jpg" }
+      - { label: Photo description, name: photoAlt, widget: string, required: false }
+      - { label: Photo credit, name: photoCredit, widget: string, required: false, hint: "Photographer and licence, when the picture is not ours." }
+      - { label: Photo credit link, name: photoCreditUrl, widget: string, required: false }
       - { label: Draft, name: draft, widget: boolean, default: false, required: false, hint: "On = hidden until you turn it off." }
 
   - name: stood
