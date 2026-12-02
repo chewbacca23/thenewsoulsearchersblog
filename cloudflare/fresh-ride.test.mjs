@@ -93,6 +93,15 @@ describe('renderMarkdown', () => {
     assert.match(html, /<h2>Next<\/h2>/);
   });
 
+  it('renders a wide band without the wide marker in the alt', () => {
+    const html = renderMarkdown(
+      '![wide: Cervélo S5 cockpit, Dura-Ace, and Reserve wheel](/stories/s5-reef-blue-wide.jpg)',
+    );
+    assert.match(html, /<figure class="wide">/);
+    assert.match(html, /alt="Cervélo S5 cockpit, Dura-Ace, and Reserve wheel"/);
+    assert.doesNotMatch(html, /wide:/);
+  });
+
   it('turns a story photo into a figure and keeps a numbered list', () => {
     const html = renderMarkdown(
       'Hello\n\n![](/stories/img_6440-2.jpg)\n\n1. Where you rode\n2. Bike and bags',
@@ -119,6 +128,37 @@ describe('renderRidePage', () => {
     assert.ok(cafe < extra, 'story photos sit after the first paragraph');
     assert.doesNotMatch(html, /class="gallery"/);
     assert.match(html, /class="hero"/);
+  });
+
+  it('places a wide detail under the bike, outside the clickable side shots', () => {
+    const html = renderRidePage({
+      slug: 'something-new',
+      data: {
+        title: 'Something New',
+        headline: 'Something New something Blue, Reef Blue that is.',
+        description: 'A Cervélo S5 Di2 in Reef Blue.',
+        cover: '/stories/screenshot-2026-12-02-at-23.11.59.png',
+        gallery: [],
+      },
+      body: [
+        '![wide: Cervélo S5 cockpit, Dura-Ace, and Reserve wheel](/stories/s5-reef-blue-wide.jpg)',
+        '## The bike',
+        'A Cervélo S5 Di2 in Reef Blue has already moved into the house.',
+        '## The number',
+        'Thirteen thousand nine hundred and ninety-nine euros.',
+      ].join('\n\n'),
+    });
+    const bike = html.indexOf('screenshot-2026-12-02-at-23.11.59.png');
+    const wide = html.indexOf('s5-reef-blue-wide.jpg');
+    const prose = html.indexOf('<div class="prose">');
+    const part = html.indexOf('<h2>The bike</h2>');
+    assert.ok(bike !== -1 && wide !== -1 && prose !== -1 && part !== -1);
+    assert.ok(bike < wide, 'wide detail sits under the bike');
+    assert.ok(wide < prose, 'wide detail is not a side thumbnail in the text');
+    assert.doesNotMatch(html.slice(prose), /s5-reef-blue-wide/);
+    assert.ok(prose < part, 'headings stay separate parts in the story');
+    assert.match(html, /<h2>The number<\/h2>/);
+    assert.doesNotMatch(html, /screenshot-2026-12-02-at-23\.12\.25\.png/);
   });
 
   it('labels a note page as a ride note', () => {

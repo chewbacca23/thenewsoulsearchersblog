@@ -4,7 +4,7 @@
  * Photos already written into Ride text stay where they are.
  */
 
-const IMAGE_MD = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)\s*$/;
+const IMAGE_MD = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/;
 const IMAGE_IN_MD = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 const IMAGE_IN_HTML = /<img\b[^>]*\bsrc=["']([^"']+)["']/gi;
 
@@ -41,6 +41,37 @@ export function isImageBlock(block) {
   const text = String(block || '').trim();
   if (IMAGE_MD.test(text)) return true;
   return /^<img\b/i.test(text);
+}
+
+/** A story photo marked `wide:` in the alt (or titled "wide") is a full-width band, not a side thumbnail. */
+export function imageBlock(block) {
+  const match = String(block || '').trim().match(IMAGE_MD);
+  if (!match) return null;
+  const src = safePhotoSrc(match[2]);
+  if (!src) return null;
+  const title = String(match[3] || '').trim().toLowerCase();
+  let alt = match[1].trim();
+  const wide = /^wide\s*:/i.test(alt) || title === 'wide';
+  if (wide) alt = alt.replace(/^wide\s*:\s*/i, '').trim();
+  return { alt, src, wide };
+}
+
+export function splitWideImages(markdown) {
+  const source = String(markdown || '')
+    .replace(/\r\n/g, '\n')
+    .trim();
+  if (!source) return { wide: [], body: '' };
+  const wide = [];
+  const rest = [];
+  for (const block of source.split(/\n{2,}/)) {
+    const image = imageBlock(block);
+    if (image?.wide) {
+      wide.push({ alt: image.alt, src: image.src });
+      continue;
+    }
+    rest.push(block);
+  }
+  return { wide, body: rest.join('\n\n').trim() };
 }
 
 export function weaveStoryMarkdown(body, photos) {

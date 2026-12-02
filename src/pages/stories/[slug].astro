@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { galleryMedia } from '../../lib/media';
 import { renderMarkdown } from '../../../cloudflare/fresh-ride.js';
-import { planRidePhotos } from '../../../cloudflare/story-photos.js';
+import { planRidePhotos, splitWideImages } from '../../../cloudflare/story-photos.js';
 
 export async function getStaticPaths() {
   const stories = await getCollection('stories', ({ data }) => !data.draft);
@@ -16,7 +16,8 @@ export async function getStaticPaths() {
 const { story } = Astro.props;
 const photos = galleryMedia(story.data.cover, story.data.gallery);
 const plan = planRidePhotos(photos, story.body, story.data.cover);
-const storyHtml = renderMarkdown(plan.wovenBody);
+const split = splitWideImages(plan.wovenBody);
+const storyHtml = renderMarkdown(split.body);
 ---
 
 <BaseLayout title={story.data.title} description={story.data.description} ogType="article">
@@ -32,6 +33,14 @@ const storyHtml = renderMarkdown(plan.wovenBody);
             <img src={plan.hero} alt="" width="1200" height="900" loading="eager" />
           </figure>
         )
+      }
+
+      {
+        split.wide.map((shot) => (
+          <figure class="wide">
+            <img src={shot.src} alt={shot.alt} width="2200" height="862" loading="lazy" />
+          </figure>
+        ))
       }
 
       <div class="prose" set:html={storyHtml} />
@@ -57,7 +66,7 @@ const storyHtml = renderMarkdown(plan.wovenBody);
   const article = document.querySelector('article');
   const dialog = document.querySelector('[data-ride-dialog]');
   const image = document.querySelector('[data-ride-image]');
-  const figures = article ? [...article.querySelectorAll('.prose figure')] : [];
+    const figures = article ? [...article.querySelectorAll('.prose figure:not(.wide)')] : [];
   if (article && dialog && image && figures.length) {
     const shots = figures
       .map((figure) => figure.querySelector('img'))
@@ -143,10 +152,22 @@ const storyHtml = renderMarkdown(plan.wovenBody);
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
   }
 
-  .hero img {
+  .hero:has(+ .wide) {
+    margin-bottom: 0.85rem;
+  }
+
+  .hero img,
+  .wide img {
     width: 100%;
     height: auto;
     display: block;
+  }
+
+  .wide {
+    margin: 0 0 2rem;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
   }
 
   .prose {
@@ -172,6 +193,19 @@ const storyHtml = renderMarkdown(plan.wovenBody);
     aspect-ratio: 4 / 5;
     object-fit: cover;
     box-shadow: none;
+  }
+
+  .prose :global(figure.wide) {
+    float: none;
+    clear: both;
+    width: 100%;
+    margin: 0 0 1.75rem;
+    cursor: default;
+  }
+
+  .prose :global(figure.wide img) {
+    aspect-ratio: auto;
+    object-fit: contain;
   }
 
   .prose :global(p) {
@@ -278,6 +312,15 @@ const storyHtml = renderMarkdown(plan.wovenBody);
 
     .prose :global(figure img) {
       aspect-ratio: 4 / 3;
+    }
+
+    .prose :global(figure.wide) {
+      width: 100%;
+      margin: 0 0 1.75rem;
+    }
+
+    .prose :global(figure.wide img) {
+      aspect-ratio: auto;
     }
   }
 </style>

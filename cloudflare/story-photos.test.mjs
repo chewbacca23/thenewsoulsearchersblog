@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   bodyImagePaths,
+  imageBlock,
   isImageBlock,
   planRidePhotos,
   safePhotoSrc,
+  splitWideImages,
   weaveStoryMarkdown,
 } from './story-photos.js';
 
@@ -66,6 +68,28 @@ describe('weaveStoryMarkdown', () => {
       weaveStoryMarkdown('', ['/stories/a.jpg', '/stories/b.jpg']),
       '![](/stories/a.jpg)\n\n![](/stories/b.jpg)',
     );
+  });
+});
+
+describe('splitWideImages', () => {
+  it('lifts a wide band out of the story and keeps the headed parts', () => {
+    const split = splitWideImages(
+      '![wide: Cervélo S5 cockpit, Dura-Ace, and Reserve wheel](/stories/s5-reef-blue-wide.jpg)\n\n## The bike\n\nA Cervélo S5.',
+    );
+    assert.deepEqual(split.wide, [
+      {
+        alt: 'Cervélo S5 cockpit, Dura-Ace, and Reserve wheel',
+        src: '/stories/s5-reef-blue-wide.jpg',
+      },
+    ]);
+    assert.match(split.body, /## The bike/);
+    assert.doesNotMatch(split.body, /s5-reef-blue-wide/);
+  });
+
+  it('reads a title of wide the same way', () => {
+    const image = imageBlock('![Cockpit](/stories/s5-reef-blue-wide.jpg "wide")');
+    assert.equal(image.wide, true);
+    assert.equal(image.alt, 'Cockpit');
   });
 });
 

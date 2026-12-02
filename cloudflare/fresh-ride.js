@@ -6,7 +6,7 @@
  * the same repo.
  */
 
-import { planRidePhotos, safePhotoSrc } from './story-photos.js';
+import { planRidePhotos, safePhotoSrc, splitWideImages } from './story-photos.js';
 import { injectKindRemarks } from './kind-remarks.js';
 
 const REPO = 'chewbacca23/thenewsoulsearchersblog';
@@ -209,7 +209,11 @@ function inlineMarkdown(text) {
 function renderImage(alt, src) {
   const photo = safePhotoSrc(src);
   if (!photo) return '';
-  return `<figure><img src="${escapeHtml(photo)}" alt="${escapeHtml(alt)}" width="1200" height="900" loading="lazy" /></figure>`;
+  let label = String(alt || '').trim();
+  const wide = /^wide\s*:/i.test(label);
+  if (wide) label = label.replace(/^wide\s*:\s*/i, '').trim();
+  const klass = wide ? ' class="wide"' : '';
+  return `<figure${klass}><img src="${escapeHtml(photo)}" alt="${escapeHtml(label)}" width="1200" height="900" loading="lazy" /></figure>`;
 }
 
 function renderList(lines, ordered) {
@@ -231,10 +235,9 @@ export function renderMarkdown(markdown) {
     .map((block) => {
       const trimmed = block.trim();
       if (trimmed.startsWith('![')) {
-        const image = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+        const image = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)\s*$/);
         if (!image) return '';
-        const src = image[2].trim().replace(/\s+"[^"]*"\s*$/, '');
-        return renderImage(image[1], src);
+        return renderImage(image[1], image[2]);
       }
 
       const lines = block.split('\n').filter((line) => line.trim() !== '');
@@ -294,10 +297,17 @@ export function renderRidePage({ slug, data = {}, body = '', kind = 'ride' } = {
   const description = data.description || title;
   const photos = galleryPaths(data.cover, data.gallery);
   const plan = planRidePhotos(photos, body, data.cover);
+  const split = splitWideImages(plan.wovenBody);
   const hero = plan.hero
     ? `<figure class="hero"><img src="${escapeHtml(plan.hero)}" alt="" width="1200" height="900" loading="eager" /></figure>`
     : '';
-  const story = renderMarkdown(plan.wovenBody);
+  const bands = split.wide
+    .map(
+      (shot) =>
+        `<figure class="wide"><img src="${escapeHtml(shot.src)}" alt="${escapeHtml(shot.alt)}" width="2200" height="862" loading="lazy" /></figure>`,
+    )
+    .join('\n');
+  const story = renderMarkdown(split.body);
 
   return `<!doctype html>
 <html lang="en">
@@ -333,6 +343,8 @@ export function renderRidePage({ slug, data = {}, body = '', kind = 'ride' } = {
     h1 { margin:0 0 .75rem; font-family: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; font-weight:300; letter-spacing:.02em; font-size: clamp(2.2rem, 5vw, 3.4rem); color:var(--paper); }
     .dek { margin:0 0 1.75rem; color:rgba(215,224,232,.75); font-size:1.1rem; }
     .hero { margin:0 0 2rem; }
+    .hero:has(+ .wide) { margin-bottom: .85rem; }
+    .wide { margin:0 0 1.75rem; }
     figure { margin:0; overflow:hidden; border-radius:.9rem; box-shadow:0 18px 40px rgba(0,0,0,.25); }
     figure img { width:100%; height:auto; display:block; }
     .prose { max-width: 42rem; }
@@ -348,6 +360,8 @@ export function renderRidePage({ slug, data = {}, body = '', kind = 'ride' } = {
     }
     .prose figure { cursor: pointer; }
     .prose figure img { aspect-ratio: 4 / 5; object-fit: cover; }
+    .prose figure.wide { float: none; clear: both; width: 100%; margin: 0 0 1.75rem; cursor: default; }
+    .prose figure.wide img { aspect-ratio: auto; object-fit: contain; }
     .ride-dialog { width: min(100% - 1.25rem, 68rem); max-width: 68rem; padding: 0; border: 1px solid rgba(215,224,232,.12); border-radius: 1rem; background: #0c1218; color: var(--paper); }
     .ride-dialog::backdrop { background: rgba(6,10,14,.82); }
     .ride-stage { position: relative; background: #080c11; }
@@ -384,6 +398,7 @@ export function renderRidePage({ slug, data = {}, body = '', kind = 'ride' } = {
       <h1>${escapeHtml(title)}</h1>
       <p class="dek">${escapeHtml(description)}</p>
       ${hero}
+      ${bands}
       <div class="prose">${story}</div>
       <p class="back"><a href="${kind === 'note' ? '/journal' : '/stories'}">${kind === 'note' ? '← All ride notes' : '← All rides'}</a></p>
     </article>
@@ -400,7 +415,7 @@ export function renderRidePage({ slug, data = {}, body = '', kind = 'ride' } = {
     (function () {
       var dialog = document.querySelector('[data-ride-dialog]');
       var image = document.querySelector('[data-ride-image]');
-      var figures = Array.prototype.slice.call(document.querySelectorAll('.prose figure'));
+      var figures = Array.prototype.slice.call(document.querySelectorAll('.prose figure:not(.wide)'));
       if (!dialog || !image || !figures.length) return;
       var shots = figures.map(function (figure) { return figure.querySelector('img'); }).filter(Boolean);
       function show(index) {
