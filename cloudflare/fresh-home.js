@@ -233,6 +233,57 @@ export function startupPicsFrom(rides, settings = {}, baked = []) {
   return mergeStartupPics([...baked, ...cmsSlides(settings.heroSlides)], sortRideCovers(rides));
 }
 
+/** The road card on the home thin-tire row. Newest Cervélo ride, not a news link. */
+export function roadRideTease(rides) {
+  const ride = (Array.isArray(rides) ? rides : []).find(
+    (entry) => entry?.slug === 'something-new' && entry.data?.draft !== true,
+  );
+  if (!ride) return null;
+  const title = String(ride.data?.headline || ride.data?.title || '').trim();
+  if (!title) return null;
+  return {
+    href: '/stories/something-new',
+    title,
+    image: rideCoverFromData(ride.data),
+    source: 'Ride',
+  };
+}
+
+/**
+ * Retarget the existing road slot. Does not add a card.
+ * Leaves the women and cyclo-cross slots alone.
+ */
+export function pointRoadTeaseAtRide(html, ride) {
+  const source = String(html || '');
+  if (!ride?.href || !ride?.title) return source;
+  const marker = 'pulse-tease-item--road-men';
+  const at = source.indexOf(marker);
+  if (at < 0) return source;
+  const liStart = source.lastIndexOf('<li', at);
+  const liEnd = source.indexOf('</li>', at);
+  if (liStart < 0 || liEnd < 0) return source;
+  const end = liEnd + '</li>'.length;
+  let block = source.slice(liStart, end);
+  block = block
+    .replace(/href="[^"]*"/g, `href="${escapeHtml(ride.href)}"`)
+    .replace(/\s+target="_blank"/g, '')
+    .replace(/\s+rel="noopener noreferrer"/g, '');
+  if (ride.image) {
+    block = block.replace(/(<img\b[^>]*\bsrc=")[^"]*(")/i, `$1${escapeHtml(ride.image)}$2`);
+  }
+  block = block.replace(
+    /(<a\b[^>]*\bclass="[^"]*\bpulse-tease-title\b[^"]*"[^>]*>)[\s\S]*?(<\/a>)/i,
+    `$1${escapeHtml(ride.title)}$2`,
+  );
+  if (ride.source) {
+    block = block.replace(
+      /(<span\b[^>]*\bclass="[^"]*\bpulse-tease-source\b[^"]*"[^>]*>)[\s\S]*?(<\/span>)/i,
+      `$1${escapeHtml(ride.source)}$2`,
+    );
+  }
+  return source.slice(0, liStart) + block + source.slice(end);
+}
+
 export async function handleFreshHome(request, env) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   const url = new URL(request.url);
@@ -256,29 +307,24 @@ export async function handleFreshHome(request, env) {
 
   const baked = slidesFromHtml(html);
   const slides = startupPicsFrom(rides, settings, baked);
+  const feature = roadRideTease(rides);
+  const retarget = (page) => (feature ? pointRoadTeaseAtRide(page, feature) : page);
+
   if (!slides.length) {
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'content-type': asset.headers.get('content-type') || 'text/html; charset=utf-8',
-      },
-    });
+    return homeHtmlResponse(asset, retarget(html), html);
   }
 
   const hrefMap = rideHrefByPhoto(rides);
   const alreadyLinked = /data-ride-href=/.test(html);
-  if (sameSlides(slides, baked) && alreadyLinked) {
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'content-type': asset.headers.get('content-type') || 'text/html; charset=utf-8',
-      },
-    });
-  }
+  const page =
+    sameSlides(slides, baked) && alreadyLinked ? html : fillHomeDiaInHtml(html, slides, hrefMap);
+  return homeHtmlResponse(asset, retarget(page), html);
+}
 
-  const filled = fillHomeDiaInHtml(html, slides, hrefMap);
+function homeHtmlResponse(asset, html, original) {
   const headers = new Headers(asset.headers);
-  headers.set('content-type', 'text/html; charset=utf-8');
-  headers.set('cache-control', 'no-store');
-  return new Response(filled, { status: 200, headers });
+  headers.set('content-type', asset.headers.get('content-type') || 'text/html; charset=utf-8');
+  headers.delete('content-length');
+  if (html !== original) headers.set('cache-control', 'no-store');
+  return new Response(html, { status: asset.status || 200, headers });
 }

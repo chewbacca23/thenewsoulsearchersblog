@@ -4,6 +4,7 @@ import {
   cmsSlides,
   fillHomeDiaInHtml,
   handleFreshHome,
+  pointRoadTeaseAtRide,
   isHomePath,
   mergeStartupPics,
   rideCoverFromData,
@@ -162,6 +163,38 @@ describe('fillHomeDiaInHtml', () => {
   });
 });
 
+describe('pointRoadTeaseAtRide', () => {
+  const row = `<ol data-pulse-tease>
+    <li class="pulse-tease-item pulse-tease-item--road-men">
+      <a class="pulse-tease-media" href="https://escapecollective.com/old" target="_blank" rel="noopener noreferrer"><img src="https://cdn.example/old.jpg" alt=""></a>
+      <div class="pulse-tease-copy"><span class="pulse-tease-lane">Peloton</span>
+      <a class="pulse-tease-title" href="https://escapecollective.com/old" target="_blank" rel="noopener noreferrer">Isaac del Toro wins</a>
+      <span class="pulse-tease-source">Escape Collective</span></div>
+    </li>
+    <li class="pulse-tease-item pulse-tease-item--road-women">
+      <a class="pulse-tease-title" href="https://escapecollective.com/women" target="_blank" rel="noopener noreferrer">Amani</a>
+    </li>
+  </ol>`;
+
+  it('points the existing road slot at the ride and leaves the other lane', () => {
+    const html = pointRoadTeaseAtRide(row, {
+      href: '/stories/something-new',
+      title: 'Something New something Blue, Reef Blue that is.',
+      image: '/stories/screenshot-2026-12-02-at-23.11.59.png',
+      source: 'Ride',
+    });
+    assert.match(html, /href="\/stories\/something-new"/);
+    assert.match(html, /Something New something Blue/);
+    assert.match(html, /src="\/stories\/screenshot-2026-12-02-at-23\.11\.59\.png"/);
+    assert.match(html, />Ride</);
+    assert.doesNotMatch(html, /Isaac del Toro/);
+    assert.doesNotMatch(html, /escapecollective.com\/old/);
+    assert.match(html, /href="https:\/\/escapecollective.com\/women"/);
+    assert.match(html, /target="_blank"/);
+    assert.equal(html.match(/pulse-tease-item--/g).length, 2);
+  });
+});
+
 describe('handleFreshHome', () => {
   it('prepends a GitHub ride cover the baked home does not have yet', async () => {
     globalThis.fetch = async (url) => {
@@ -227,6 +260,41 @@ describe('handleFreshHome', () => {
     const html = await res.text();
     assert.deepEqual(slidesFromHtml(html), ['/stories/alps.jpg']);
     assert.match(html, /data-ride-href="\/stories\/alps"/);
+  });
+
+  it('retargets the road slot when the dia is already current', async () => {
+    globalThis.fetch = async (url) => {
+      const href = String(url);
+      if (href.includes('/contents/src/content/stories')) {
+        return new Response(JSON.stringify([{ type: 'file', name: 'something-new.md' }]), {
+          status: 200,
+        });
+      }
+      if (href.endsWith('/something-new.md')) {
+        return new Response(
+          '---\ntitle: Something New\nheadline: Something New something Blue, Reef Blue that is.\npubDate: 2026-12-02\ncover: /stories/screenshot-2026-12-02-at-23.11.59.png\ndraft: false\n---\n',
+          { status: 200 },
+        );
+      }
+      if (href.endsWith('home.json')) {
+        return new Response(JSON.stringify({ heroSlides: ['/stories/alps.jpg'] }), { status: 200 });
+      }
+      return new Response('nope', { status: 404 });
+    };
+
+    const baked = `<div class="hero-dia" data-hero-dia data-count="1"><img class="hero-photo" src="/stories/alps.jpg" alt="Alps" data-ride-href="/stories/alps"></div>
+      <li class="pulse-tease-item pulse-tease-item--road-men"><a class="pulse-tease-media" href="https://escapecollective.com/old" target="_blank" rel="noopener noreferrer"><img src="https://cdn.example/old.jpg" alt=""></a><a class="pulse-tease-title" href="https://escapecollective.com/old" target="_blank" rel="noopener noreferrer">Isaac del Toro wins</a><span class="pulse-tease-source">Escape Collective</span></li>`;
+    const res = await handleFreshHome(new Request('https://thenewsoulsearchers.de/'), {
+      ASSETS: {
+        fetch: async () => new Response(baked, { headers: { 'content-type': 'text/html' } }),
+      },
+    });
+    const html = await res.text();
+    assert.match(html, /href="\/stories\/something-new"/);
+    assert.match(html, /Something New something Blue/);
+    assert.doesNotMatch(html, /Isaac del Toro/);
+    assert.match(html, /src="\/stories\/alps.jpg"/);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
   });
 
   it('skips non-home paths', async () => {

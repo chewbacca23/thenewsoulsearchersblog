@@ -23,6 +23,7 @@ const ridesNewest = newestFirst(
   (story) => story.data.pubDate,
   (a, b) => (b.data.order ?? 0) - (a.data.order ?? 0),
 );
+const roadRide = stories.find((story) => story.id === 'something-new' && !story.data.draft);
 
 // Newest ride cover first. A seventh ride drops the oldest cover off the dia.
 const rideCovers = ridesNewest
@@ -212,43 +213,58 @@ const hasRideLinks = heroSlides.some((slide) => slide.ride);
                 </li>
               );
             }
-            return picks.map(({ lane, entry }) => (
-              <li class={`pulse-tease-item pulse-tease-item--${lane.id}`}>
-                {entry.data.image ? (
-                  <a
-                    class="pulse-tease-media"
-                    href={entry.data.url || '/pulse'}
-                    target={entry.data.url ? '_blank' : undefined}
-                    rel={entry.data.url ? 'noopener noreferrer' : undefined}
-                  >
-                    <img
-                      src={entry.data.image}
-                      alt=""
-                      width="640"
-                      height="400"
-                      loading="lazy"
-                      decoding="async"
-                      referrerpolicy="no-referrer"
-                    />
-                  </a>
-                ) : (
-                  <span class={`pulse-tease-media pulse-tease-media--blank`} aria-hidden="true" />
-                )}
-                <div class="pulse-tease-copy">
-                  <span class="pulse-tease-lane">{lane.kicker}</span>
-                  {entry.data.url ? (
-                    <a class="pulse-tease-title" href={entry.data.url} target="_blank" rel="noopener noreferrer">
-                      {entry.data.title}
+            return picks.map(({ lane, entry }) => {
+              const rideSlot = lane.id === 'road-men' && roadRide;
+              const href = rideSlot ? `/stories/${roadRide.id}` : entry.data.url || '/pulse';
+              const external = !rideSlot && Boolean(entry.data.url);
+              const title = rideSlot
+                ? roadRide.data.headline || roadRide.data.title
+                : entry.data.title;
+              const image = rideSlot
+                ? galleryMedia(roadRide.data.cover, roadRide.data.gallery)[0] || ''
+                : entry.data.image || '';
+              const source = rideSlot ? 'Ride' : entry.data.source || '';
+              return (
+                <li class={`pulse-tease-item pulse-tease-item--${lane.id}`}>
+                  {image ? (
+                    <a
+                      class="pulse-tease-media"
+                      href={href}
+                      target={external ? '_blank' : undefined}
+                      rel={external ? 'noopener noreferrer' : undefined}
+                    >
+                      <img
+                        src={image}
+                        alt=""
+                        width="640"
+                        height="400"
+                        loading="lazy"
+                        decoding="async"
+                        referrerpolicy="no-referrer"
+                      />
                     </a>
                   ) : (
-                    <span class="pulse-tease-title">{entry.data.title}</span>
+                    <span class={`pulse-tease-media pulse-tease-media--blank`} aria-hidden="true" />
                   )}
-                  {entry.data.source ? (
-                    <span class="pulse-tease-source">{entry.data.source}</span>
-                  ) : null}
-                </div>
-              </li>
-            ));
+                  <div class="pulse-tease-copy">
+                    <span class="pulse-tease-lane">{lane.kicker}</span>
+                    {external || rideSlot ? (
+                      <a
+                        class="pulse-tease-title"
+                        href={href}
+                        target={external ? '_blank' : undefined}
+                        rel={external ? 'noopener noreferrer' : undefined}
+                      >
+                        {title}
+                      </a>
+                    ) : (
+                      <span class="pulse-tease-title">{title}</span>
+                    )}
+                    {source ? <span class="pulse-tease-source">{source}</span> : null}
+                  </div>
+                </li>
+              );
+            });
           })()
         }
       </ol>
