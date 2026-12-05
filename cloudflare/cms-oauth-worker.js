@@ -6,7 +6,7 @@
  * Variables and Secrets):
  *   GITHUB_OAUTH_CLIENT_ID
  *   GITHUB_OAUTH_CLIENT_SECRET
- *   LOOKS_DESK_SECRET (desk cookie only; not the GitHub client secret)
+ *   LOOKS_DESK_SECRET (optional desk cookie key; otherwise the GitHub client secret)
  *   KIT_PASSWORD (unused while /kit is public)
  */
 

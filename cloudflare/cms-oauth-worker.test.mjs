@@ -408,15 +408,28 @@ describe('GET /callback', () => {
     assert.match(setCookie, /Max-Age=0/);
   });
 
-  it('does not mint the desk cookie from the OAuth client secret', async () => {
+  it('mints Henrik a desk cookie from the OAuth client secret when the desk secret is absent', async () => {
     mockGithub();
     const res = await handleCallback(
       new URL('https://thenewsoulsearchers.de/callback?code=gh-code'),
       creds,
       { GITHUB_OAUTH_CLIENT_SECRET: creds.secret },
     );
+    const expected = await looksToken(creds.secret);
+    assert.match(res.headers.get('set-cookie') || '', new RegExp(`ss_looks=${expected}`));
+  });
+
+  it('does not mint that fallback cookie for another GitHub login', async () => {
+    mockGithub({ login: 'other-rider' });
+    const res = await handleCallback(
+      new URL('https://thenewsoulsearchers.de/callback?code=gh-code'),
+      creds,
+      { GITHUB_OAUTH_CLIENT_SECRET: creds.secret },
+    );
     const setCookie = res.headers.get('set-cookie') || '';
-    assert.equal(setCookie, '');
+    const fallback = await looksToken(creds.secret);
+    assert.doesNotMatch(setCookie, new RegExp(fallback));
+    assert.match(setCookie, /Max-Age=0/);
   });
 
   it('returns Decap error HTML when GitHub denies login', async () => {

@@ -345,6 +345,23 @@ describe('GET/POST /api/looks', () => {
     );
     assert.equal(closedApi.status, 401);
 
+    const oauthCookie = looksSetCookie(await looksToken('oauth-client-secret'), { secure: false }).split(';')[0];
+    const fallback = await handleLooksRequest(
+      withLooksCookie('https://thenewsoulsearchers.de/api/looks', oauthCookie),
+      { STATS: memoryKv(), GITHUB_OAUTH_CLIENT_SECRET: 'oauth-client-secret' },
+    );
+    assert.equal(fallback.status, 200);
+
+    const dedicatedWins = await handleLooksRequest(
+      withLooksCookie('https://thenewsoulsearchers.de/api/looks', oauthCookie),
+      {
+        STATS: memoryKv(),
+        GITHUB_OAUTH_CLIENT_SECRET: 'oauth-client-secret',
+        LOOKS_DESK_SECRET: LOOKS_SECRET,
+      },
+    );
+    assert.equal(dedicatedWins.status, 401);
+
     const closedPage = await handleLooksPage(
       new Request('https://thenewsoulsearchers.de/looks'),
       env,
