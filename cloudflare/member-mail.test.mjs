@@ -114,11 +114,20 @@ describe('handleMembersRequest', () => {
     );
     assert.equal((await publicGet.json()).members, undefined);
 
+    const oauthCookie = looksSetCookie(token, { secure: false }).split(';')[0];
+    const oauthGet = await handleMembersRequest(
+      new Request('https://thenewsoulsearchers.de/api/members', {
+        headers: { cookie: oauthCookie },
+      }),
+      { STATS: kv, GITHUB_OAUTH_CLIENT_SECRET: secret },
+    );
+    assert.equal((await oauthGet.json()).members, undefined);
+
     const privateGet = await handleMembersRequest(
       new Request('https://thenewsoulsearchers.de/api/members', {
         headers: { cookie },
       }),
-      { STATS: kv, GITHUB_OAUTH_CLIENT_SECRET: secret },
+      { STATS: kv, LOOKS_DESK_SECRET: secret },
     );
     const data = await privateGet.json();
     assert.equal(data.private, true);
@@ -224,7 +233,7 @@ describe('handleMembersRequest DELETE', () => {
     assert.equal(res.status, 401);
   });
 
-  it('removes a member when Henrik has the looks cookie', async () => {
+  it('refuses deletes when the cookie is only the OAuth client secret', async () => {
     const secret = 'test-looks-secret';
     const token = await looksToken(secret);
     const cookie = looksSetCookie(token, { secure: false }).split(';')[0];
@@ -240,6 +249,27 @@ describe('handleMembersRequest DELETE', () => {
         body: JSON.stringify({ id: '1' }),
       }),
       { STATS: kv, GITHUB_OAUTH_CLIENT_SECRET: secret },
+    );
+    assert.equal(res.status, 401);
+    assert.equal(JSON.parse(kv._store['members:list']).length, 1);
+  });
+
+  it('removes a member when Henrik has the looks cookie', async () => {
+    const secret = 'test-looks-secret';
+    const token = await looksToken(secret);
+    const cookie = looksSetCookie(token, { secure: false }).split(';')[0];
+    const kv = memoryKv({
+      'members:list': JSON.stringify([
+        { id: '1', email: 'gone@example.com', name: 'Gone', at: '2026-10-15T12:00:00.000Z' },
+      ]),
+    });
+    const res = await handleMembersRequest(
+      new Request('https://thenewsoulsearchers.de/api/members', {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ id: '1' }),
+      }),
+      { STATS: kv, LOOKS_DESK_SECRET: secret },
     );
     const data = await res.json();
     assert.equal(res.status, 200);

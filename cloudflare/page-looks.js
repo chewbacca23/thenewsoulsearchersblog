@@ -4,6 +4,7 @@
  * Also fills the private free-members roster (emails stay off the public site).
  */
 
+import { timingSafeEqual } from './kit-room.js';
 import { membersListHtml, readMemberList } from './member-mail.js';
 import {
   postcardSharesListHtml,
@@ -623,11 +624,9 @@ function escapeHtml(value) {
 export const LOOKS_COOKIE = 'ss_looks';
 const LOOKS_MESSAGE = 'soul-searchers-looks';
 
-function looksSecret(env) {
-  const value =
-    env?.GITHUB_OAUTH_CLIENT_SECRET ||
-    env?.GITHUB_CLIENT_SECRET ||
-    env?.CLIENT_SECRET;
+/** Desk cookie key. Never the GitHub OAuth client secret. */
+export function looksSecret(env) {
+  const value = env?.LOOKS_DESK_SECRET;
   return typeof value === 'string' && value.trim() ? value.trim() : '';
 }
 
@@ -669,7 +668,9 @@ export async function requestHasLooksAccess(request, env) {
   const secret = looksSecret(env);
   const token = await looksToken(secret);
   if (!token) return false;
-  return cookieValue(request.headers.get('cookie'), LOOKS_COOKIE) === token;
+  const presented = cookieValue(request.headers.get('cookie'), LOOKS_COOKIE);
+  if (!presented) return false;
+  return timingSafeEqual(presented, token);
 }
 
 export function looksGatePage() {

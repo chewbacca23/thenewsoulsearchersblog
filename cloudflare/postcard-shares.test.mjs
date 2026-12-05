@@ -141,7 +141,7 @@ describe('handlePostcardSharesRequest', () => {
       }),
       {
         STATS: kv,
-        GITHUB_OAUTH_CLIENT_SECRET: secret,
+        LOOKS_DESK_SECRET: secret,
       },
     );
     assert.equal(res.status, 200);

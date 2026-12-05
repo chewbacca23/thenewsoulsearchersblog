@@ -107,7 +107,7 @@ describe('handleStoodPlacesRequest', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ place: 'Mallorca' }),
       }),
-      { STATS: memoryKv(), GITHUB_OAUTH_CLIENT_SECRET: 'secret' },
+      { STATS: memoryKv(), LOOKS_DESK_SECRET: 'secret' },
     );
     assert.equal(res.status, 401);
   });
@@ -128,7 +128,7 @@ describe('handleStoodPlacesRequest', () => {
           detail: 'Second line',
         }),
       }),
-      { STATS: kv, GITHUB_OAUTH_CLIENT_SECRET: secret },
+      { STATS: kv, LOOKS_DESK_SECRET: secret },
     );
     assert.equal(res.status, 200);
     const data = await res.json();
@@ -159,7 +159,7 @@ describe('handleStoodPlacesRequest', () => {
         headers: { 'content-type': 'application/json', cookie },
         body: JSON.stringify({ action: 'remove', kind: 'route', id: 'ride1' }),
       }),
-      { STATS: kv, GITHUB_OAUTH_CLIENT_SECRET: secret },
+      { STATS: kv, LOOKS_DESK_SECRET: secret },
     );
     assert.equal(res.status, 200);
     const data = await res.json();
