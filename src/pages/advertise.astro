@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../site.config';
+---
+
+<BaseLayout
+  title="Advertise"
+  description={`Ask about advertising on ${site.name}. Write through the contact form. Henrik reads it and writes back.`}
+>
+  <section class="section">
+    <div class="site-shell note">
+      <p class="eyebrow">Advertise</p>
+      <h1 class="section-title">Ask if it fits</h1>
+      <p class="section-lead">
+        This is a cycling blog. Rides, cafés, the road.<br />
+        If you have something that belongs beside that, you can ask.
+      </p>
+      <div class="prose">
+        <p>Write what you have in mind. Henrik reads the note and writes back.</p>
+      </div>
+      <p class="ask">
+        <a class="btn btn-primary" href="/contact?about=advertise">Ask through contact</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .note {
+    max-width: 36rem;
+  }
+
+  .ask {
+    margin: 0.25rem 0 0;
+  }
+</style>

@@ -77,6 +77,27 @@ const email = publicEmail(saved);
     var mailHint = document.getElementById('form-mail-hint');
     if (!form) return;
 
+    try {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('about') === 'advertise') {
+        var adTitle = document.querySelector('.contact .section-title');
+        var adLead = document.querySelector('.contact .section-lead');
+        var adMessage = form.querySelector('textarea[name="message"]');
+        if (adTitle) adTitle.textContent = 'Ask about advertising';
+        if (adLead) {
+          adLead.textContent = '';
+          adLead.appendChild(document.createTextNode('Write what you have in mind.'));
+          adLead.appendChild(document.createElement('br'));
+          adLead.appendChild(
+            document.createTextNode('This form brings it to Henrik, and he writes back.'),
+          );
+        }
+        if (adMessage && !String(adMessage.value || '').trim()) {
+          adMessage.value = "I'd like to ask about advertising.\n\n";
+        }
+      }
+    } catch (_) {}
+
     var sending = false;
     var locked = false;
     var attempts = 0;
