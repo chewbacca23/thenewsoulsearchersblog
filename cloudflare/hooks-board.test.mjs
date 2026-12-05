@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
+import { looksSetCookie, looksToken } from './page-looks.js';
 import {
   handleHooksRequest,
   isHooksApiPath,
@@ -981,5 +982,44 @@ describe('hooks call upon', () => {
     assert.equal(data.hooks.length, 1);
     assert.equal(data.calls.length, 0);
     assert.doesNotMatch(JSON.stringify(data), /old@example.com/);
+  });
+});
+
+describe('marketplace pin delete', () => {
+  it('removes a pin only with the desk secret, not the OAuth client secret', async () => {
+    const secret = 'desk-secret-test';
+    const pin = {
+      id: 'pin1',
+      name: 'Ada',
+      place: 'Berlin',
+      note: 'A stem.',
+      at: '2026-09-20T00:00:00.000Z',
+    };
+    const board = JSON.stringify({ hooks: [pin], calls: [] });
+    const oauthKv = memoryKv({ 'hooks-v1': board });
+    const oauthCookie = looksSetCookie(await looksToken(secret), { secure: false }).split(';')[0];
+    const blocked = await handleHooksRequest(
+      new Request('https://thenewsoulsearchers.de/api/hooks', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie: oauthCookie },
+        body: JSON.stringify({ action: 'remove', id: 'pin1' }),
+      }),
+      { STATS: oauthKv, GITHUB_OAUTH_CLIENT_SECRET: secret },
+    );
+    assert.equal(blocked.status, 401);
+    assert.equal(JSON.parse(oauthKv._store['hooks-v1']).hooks.length, 1);
+
+    const deskKv = memoryKv({ 'hooks-v1': board });
+    const deskCookie = looksSetCookie(await looksToken(secret), { secure: false }).split(';')[0];
+    const removed = await handleHooksRequest(
+      new Request('https://thenewsoulsearchers.de/api/hooks', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie: deskCookie },
+        body: JSON.stringify({ action: 'remove', id: 'pin1' }),
+      }),
+      { STATS: deskKv, LOOKS_DESK_SECRET: secret },
+    );
+    assert.equal(removed.status, 200);
+    assert.equal(JSON.parse(deskKv._store['hooks-v1']).hooks.length, 0);
   });
 });

@@ -6,6 +6,7 @@
  * Variables and Secrets):
  *   GITHUB_OAUTH_CLIENT_ID
  *   GITHUB_OAUTH_CLIENT_SECRET
+ *   LOOKS_DESK_SECRET (desk cookie only; not the GitHub client secret)
  *   KIT_PASSWORD (unused while /kit is public)
  */
 
@@ -13,6 +14,8 @@ import {
   applyLooksToAsset,
   handleLooksPage,
   handleLooksRequest,
+  LOOKS_COOKIE,
+  looksSecret,
   looksSetCookie,
   looksStoreKind,
   looksStatsBindingInfo,
@@ -221,23 +224,87 @@ function callbackUrl(origin) {
   return `${origin}/callback`;
 }
 
+/** Opener hosts that may receive the GitHub token. No workers.dev suffix. */
+const CALLBACK_SITE_HOSTS = ['thenewsoulsearchers.de', 'www.thenewsoulsearchers.de'];
+/** Live Worker name in wrangler.toml. Sibling Workers are not this host. */
+const PRODUCTION_WORKER_NAME = 'thenewsoulsearchersblogc';
+/** GitHub login that may receive the desk cookie. */
+const DESK_LOGINS = new Set(['chewbacca23']);
+
+/**
+ * `thenewsoulsearchersblogc.<account>.workers.dev` only.
+ * A different Worker name, or a suffix of workers.dev, is not this host.
+ * @param {string} hostname
+ */
+function isProductionWorkerHost(hostname) {
+  const labels = String(hostname || '').toLowerCase().split('.');
+  if (labels.length !== 4) return false;
+  const [worker, account, zone, tld] = labels;
+  if (worker !== PRODUCTION_WORKER_NAME) return false;
+  if (zone !== 'workers' || tld !== 'dev') return false;
+  return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(account);
+}
+
+/**
+ * Site hosts, plus the production Worker host when this callback was itself
+ * served on that exact host. Never every workers.dev opener.
+ * @param {string} requestHostname
+ */
+function openerHostsFor(requestHostname) {
+  const hosts = [...CALLBACK_SITE_HOSTS];
+  const host = String(requestHostname || '').toLowerCase();
+  if (isProductionWorkerHost(host)) hosts.push(host);
+  return hosts;
+}
+
+/**
+ * @param {string} origin
+ * @param {string} requestHostname
+ */
+function openerAllowed(origin, requestHostname) {
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== 'https:') return false;
+    if (url.port || url.username || url.password) return false;
+    return openerHostsFor(requestHostname).includes(url.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 /**
  * @param {string} origin
  * @returns {boolean}
  */
 function originAllowed(origin) {
-  try {
-    const { protocol, hostname } = new URL(origin);
-    if (protocol !== 'https:' && hostname !== 'localhost' && hostname !== '127.0.0.1') {
-      return false;
-    }
-    if (SITE_HOSTS.has(hostname)) return true;
-    if (hostname.endsWith('.workers.dev')) return true;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
-    return false;
-  } catch {
-    return false;
-  }
+  return openerAllowed(origin, 'thenewsoulsearchers.de');
+}
+
+/**
+ * @param {string} login
+ */
+function deskLoginAllowed(login) {
+  const name = String(login || '').trim().toLowerCase();
+  return DESK_LOGINS.has(name);
+}
+
+/**
+ * @param {string} accessToken
+ */
+async function githubLogin(accessToken) {
+  const res = await fetch('https://api.github.com/user', {
+    method: 'GET',
+    redirect: 'manual',
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${accessToken}`,
+      'User-Agent': 'thenewsoulsearchers-cms',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+  });
+  if (!res.ok) return '';
+  const data = await res.json().catch(() => ({}));
+  return typeof data.login === 'string' ? data.login.trim() : '';
 }
 
 /**
@@ -367,9 +434,11 @@ function handleAuth(url, creds) {
 /**
  * @param {string} status
  * @param {Record<string, unknown>} content
+ * @param {string} requestHostname
  */
-function callbackHtml(status, content) {
+function callbackHtml(status, content, requestHostname) {
   const payload = JSON.stringify(content);
+  const hosts = JSON.stringify(openerHostsFor(requestHostname));
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8" /><title>Authorizing…</title></head>
@@ -377,18 +446,13 @@ function callbackHtml(status, content) {
 <p>Logging you into the Soul Searchers editor…</p>
 <script>
 (function () {
+  var hosts = ${hosts};
   function allowed(origin) {
     try {
-      var host = new URL(origin).hostname;
-      return (
-        host === "thenewsoulsearchers.de" ||
-        host === "www.thenewsoulsearchers.de" ||
-        host === "thenewsoulsearchers.com" ||
-        host === "www.thenewsoulsearchers.com" ||
-        host.endsWith(".workers.dev") ||
-        host === "localhost" ||
-        host === "127.0.0.1"
-      );
+      var url = new URL(origin);
+      if (url.protocol !== "https:") return false;
+      if (url.port || url.username || url.password) return false;
+      return hosts.indexOf(url.hostname) !== -1;
     } catch (e) {
       return false;
     }
@@ -412,14 +476,19 @@ function callbackHtml(status, content) {
 /**
  * @param {URL} url
  * @param {{ id: string, secret: string }} creds
+ * @param {Record<string, unknown>} [env]
  */
-async function handleCallback(url, creds) {
+async function handleCallback(url, creds, env = {}) {
   const ghError = url.searchParams.get('error');
   if (ghError) {
-    const html = callbackHtml('error', {
-      error: ghError,
-      errorDescription: url.searchParams.get('error_description') || 'GitHub login was cancelled.',
-    });
+    const html = callbackHtml(
+      'error',
+      {
+        error: ghError,
+        errorDescription: url.searchParams.get('error_description') || 'GitHub login was cancelled.',
+      },
+      url.hostname,
+    );
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   }
 
@@ -444,24 +513,43 @@ async function handleCallback(url, creds) {
 
   const data = await tokenRes.json().catch(() => ({}));
   if (!data.access_token) {
-    const html = callbackHtml('error', {
-      error: data.error || 'token_exchange_failed',
-      errorDescription: data.error_description || 'GitHub did not return an access token.',
-    });
+    const html = callbackHtml(
+      'error',
+      {
+        error: data.error || 'token_exchange_failed',
+        errorDescription: data.error_description || 'GitHub did not return an access token.',
+      },
+      url.hostname,
+    );
     return new Response(html, {
       status: 400,
       headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
     });
   }
 
-  const html = callbackHtml('success', { token: data.access_token, provider: PROVIDER });
+  const html = callbackHtml(
+    'success',
+    { token: data.access_token, provider: PROVIDER },
+    url.hostname,
+  );
   const headers = {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-store',
   };
-  const token = await looksToken(creds.secret);
-  if (token) {
-    headers['set-cookie'] = looksSetCookie(token, { secure: url.protocol === 'https:' });
+  let login = '';
+  try {
+    login = await githubLogin(data.access_token);
+  } catch {
+    login = '';
+  }
+  const secure = url.protocol === 'https:';
+  if (deskLoginAllowed(login)) {
+    const cookieToken = await looksToken(looksSecret(env));
+    if (cookieToken) headers['set-cookie'] = looksSetCookie(cookieToken, { secure });
+  } else if (login) {
+    headers['set-cookie'] = `${LOOKS_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${
+      secure ? '; Secure' : ''
+    }`;
   }
   return new Response(html, { headers });
 }
@@ -550,7 +638,7 @@ export default {
         const creds = oauthCreds(env);
         if (!creds) return missingSecretsPage(env);
         if (url.pathname === '/auth') return handleAuth(url, creds);
-        return handleCallback(url, creds);
+        return handleCallback(url, creds, env);
       }
 
       if (env.ASSETS) {
@@ -595,6 +683,9 @@ export default {
 export const testables = {
   oauthCreds,
   originAllowed,
+  openerAllowed,
+  deskLoginAllowed,
+  isProductionWorkerHost,
   redirectComEditorToDe,
   SITE_HOSTS,
   PRIMARY_HOST,

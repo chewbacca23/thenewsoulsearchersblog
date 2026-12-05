@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import worker, { testables } from './cms-oauth-worker.js';
+import { looksToken } from './page-looks.js';
 
 const {
   handleAuth,
@@ -8,14 +9,38 @@ const {
   oauthCreds,
   statusPage,
   originAllowed,
+  openerAllowed,
+  deskLoginAllowed,
+  isProductionWorkerHost,
   redirectComEditorToDe,
 } = testables;
 
 describe('dot-com twin domain', () => {
-  it('allows .com origins for public APIs', () => {
-    assert.equal(originAllowed('https://thenewsoulsearchers.com'), true);
-    assert.equal(originAllowed('https://www.thenewsoulsearchers.com'), true);
+  it('sends the GitHub token only to the real site and the production worker', () => {
+    assert.equal(originAllowed('https://thenewsoulsearchers.de'), true);
+    assert.equal(originAllowed('https://www.thenewsoulsearchers.de'), true);
+    assert.equal(openerAllowed('https://thenewsoulsearchers.de', 'thenewsoulsearchers.de'), true);
+    assert.equal(
+      openerAllowed(
+        'https://thenewsoulsearchersblogc.account.workers.dev',
+        'thenewsoulsearchersblogc.account.workers.dev',
+      ),
+      true,
+    );
+    assert.equal(openerAllowed('https://evil.workers.dev', 'thenewsoulsearchers.de'), false);
+    assert.equal(
+      openerAllowed('https://thenewsoulsearchersblogc.evil.workers.dev', 'thenewsoulsearchers.de'),
+      false,
+    );
+    assert.equal(openerAllowed('https://bloga.account.workers.dev', 'bloga.account.workers.dev'), false);
+    assert.equal(openerAllowed('https://notthenewsoulsearchers.de', 'thenewsoulsearchers.de'), false);
+    assert.equal(openerAllowed('http://thenewsoulsearchers.de', 'thenewsoulsearchers.de'), false);
+    assert.equal(openerAllowed('http://localhost:4321', 'localhost'), false);
+    assert.equal(openerAllowed('https://thenewsoulsearchers.com', 'thenewsoulsearchers.de'), false);
     assert.equal(originAllowed('https://evil.example'), false);
+    assert.equal(isProductionWorkerHost('thenewsoulsearchersblogc.account.workers.dev'), true);
+    assert.equal(isProductionWorkerHost('thenewsoulsearchersblog.account.workers.dev'), false);
+    assert.equal(isProductionWorkerHost('evil.workers.dev'), false);
   });
 
   it('sends .com editor paths over to .de', () => {
@@ -289,32 +314,109 @@ describe('GET /auth', () => {
 
 describe('GET /callback', () => {
   const originalFetch = globalThis.fetch;
+  const deskSecret = 'desk-secret-test';
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
   });
 
-  it('returns Decap postMessage HTML after a successful token exchange', async () => {
+  function mockGithub({ login = 'chewbacca23', token = 'gho_test_token' } = {}) {
     globalThis.fetch = async (input, init) => {
-      assert.equal(String(input), 'https://github.com/login/oauth/access_token');
-      const body = JSON.parse(init.body);
-      assert.equal(body.code, 'gh-code');
-      assert.equal(body.redirect_uri, 'https://thenewsoulsearchers.de/callback');
-      return new Response(JSON.stringify({ access_token: 'gho_test_token' }), {
-        headers: { 'content-type': 'application/json' },
-      });
+      const target = String(input);
+      if (target === 'https://github.com/login/oauth/access_token') {
+        const body = JSON.parse(init.body);
+        assert.equal(body.code, 'gh-code');
+        assert.equal(body.redirect_uri, 'https://thenewsoulsearchers.de/callback');
+        return new Response(JSON.stringify({ access_token: token }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (target === 'https://api.github.com/user') {
+        assert.equal(init.headers.Authorization, `Bearer ${token}`);
+        return new Response(JSON.stringify({ login }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      throw new Error(`unexpected fetch ${target}`);
     };
+  }
 
+  it('returns Decap postMessage HTML and the desk cookie only for Henrik', async () => {
+    mockGithub();
     const res = await handleCallback(
       new URL('https://thenewsoulsearchers.de/callback?code=gh-code'),
       creds,
+      { LOOKS_DESK_SECRET: deskSecret, GITHUB_OAUTH_CLIENT_SECRET: creds.secret },
     );
     assert.equal(res.status, 200);
     const html = await res.text();
     assert.match(html, /authorization:github:success:/);
     assert.match(html, /gho_test_token/);
-    assert.match(html, /authorizing:github/);
-    assert.match(res.headers.get('set-cookie') || '', /ss_looks=/);
+    assert.match(html, /postMessage\("authorizing:github", "\*"\)/);
+    assert.doesNotMatch(html, /workers\.dev/);
+    assert.doesNotMatch(html, /localhost/);
+    assert.doesNotMatch(html, /endsWith/);
+    const star = html.slice(html.indexOf('postMessage("authorizing:github", "*"'));
+    assert.doesNotMatch(star.slice(0, 60), /gho_test_token/);
+    const expected = await looksToken(deskSecret);
+    assert.match(res.headers.get('set-cookie') || '', new RegExp(`ss_looks=${expected}`));
+    assert.equal(deskLoginAllowed('chewbacca23'), true);
+    assert.equal(deskLoginAllowed('someone-else'), false);
+  });
+
+  it('names the production worker host only when the callback is on that host', async () => {
+    mockGithub();
+    const host = 'thenewsoulsearchersblogc.account.workers.dev';
+    globalThis.fetch = async (input) => {
+      const target = String(input);
+      if (target === 'https://github.com/login/oauth/access_token') {
+        return new Response(JSON.stringify({ access_token: 'gho_test_token' }), {
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ login: 'chewbacca23' }), {
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+    const res = await handleCallback(
+      new URL(`https://${host}/callback?code=gh-code`),
+      creds,
+      { LOOKS_DESK_SECRET: deskSecret },
+    );
+    const html = await res.text();
+    assert.match(html, /thenewsoulsearchersblogc\.account\.workers\.dev/);
+    assert.doesNotMatch(html, /endsWith/);
+    assert.doesNotMatch(html, /bloga/);
+    assert.equal(openerAllowed(`https://${host}`, host), true);
+    assert.equal(openerAllowed('https://evil.workers.dev', host), false);
+  });
+
+  it('does not give the desk cookie to another GitHub login', async () => {
+    mockGithub({ login: 'other-rider' });
+    const res = await handleCallback(
+      new URL('https://thenewsoulsearchers.de/callback?code=gh-code'),
+      creds,
+      { LOOKS_DESK_SECRET: deskSecret, GITHUB_OAUTH_CLIENT_SECRET: creds.secret },
+    );
+    const html = await res.text();
+    assert.match(html, /gho_test_token/);
+    const setCookie = res.headers.get('set-cookie') || '';
+    const desk = await looksToken(deskSecret);
+    const oauthShaped = await looksToken(creds.secret);
+    assert.doesNotMatch(setCookie, new RegExp(desk));
+    assert.doesNotMatch(setCookie, new RegExp(oauthShaped));
+    assert.match(setCookie, /Max-Age=0/);
+  });
+
+  it('does not mint the desk cookie from the OAuth client secret', async () => {
+    mockGithub();
+    const res = await handleCallback(
+      new URL('https://thenewsoulsearchers.de/callback?code=gh-code'),
+      creds,
+      { GITHUB_OAUTH_CLIENT_SECRET: creds.secret },
+    );
+    const setCookie = res.headers.get('set-cookie') || '';
+    assert.equal(setCookie, '');
   });
 
   it('returns Decap error HTML when GitHub denies login', async () => {
@@ -324,6 +426,8 @@ describe('GET /callback', () => {
     );
     const html = await res.text();
     assert.match(html, /authorization:github:error:/);
+    assert.doesNotMatch(html, /workers\.dev/);
+    assert.doesNotMatch(html, /localhost/);
   });
 });
 

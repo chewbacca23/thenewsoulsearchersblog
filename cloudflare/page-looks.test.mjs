@@ -38,7 +38,7 @@ const LOOKS_SECRET = 'test-looks-secret';
 async function looksAuthEnv(extra = {}) {
   const token = await looksToken(LOOKS_SECRET);
   return {
-    GITHUB_OAUTH_CLIENT_SECRET: LOOKS_SECRET,
+    LOOKS_DESK_SECRET: LOOKS_SECRET,
     cookie: looksSetCookie(token, { secure: false }).split(';')[0],
     ...extra,
   };
@@ -330,7 +330,7 @@ describe('GET/POST /api/looks', () => {
   });
 
   it('keeps Looks private until login cookie is set', async () => {
-    const env = { STATS: memoryKv(), GITHUB_OAUTH_CLIENT_SECRET: LOOKS_SECRET };
+    const env = { STATS: memoryKv(), LOOKS_DESK_SECRET: LOOKS_SECRET };
     await handleLooksRequest(
       new Request('https://thenewsoulsearchers.de/api/looks', {
         method: 'POST',
