@@ -622,12 +622,23 @@ function escapeHtml(value) {
 }
 
 export const LOOKS_COOKIE = 'ss_looks';
-const LOOKS_MESSAGE = 'soul-searchers-looks';
+/** Bound to Henrik's login so a cookie minted for every GitHub account no longer opens the desk. */
+const LOOKS_MESSAGE = 'soul-searchers-looks:chewbacca23';
 
-/** Desk cookie key. Never the GitHub OAuth client secret. */
+/**
+ * Desk cookie key. Prefer LOOKS_DESK_SECRET when it is bound.
+ * Until then, use the GitHub OAuth client secret already on the Worker
+ * so a missing desk secret does not lock the allowlisted login out.
+ * The cookie is still minted only for that login.
+ */
 export function looksSecret(env) {
-  const value = env?.LOOKS_DESK_SECRET;
-  return typeof value === 'string' && value.trim() ? value.trim() : '';
+  const dedicated = env?.LOOKS_DESK_SECRET;
+  if (typeof dedicated === 'string' && dedicated.trim()) return dedicated.trim();
+  const oauth =
+    env?.GITHUB_OAUTH_CLIENT_SECRET ||
+    env?.GITHUB_CLIENT_SECRET ||
+    env?.CLIENT_SECRET;
+  return typeof oauth === 'string' && oauth.trim() ? oauth.trim() : '';
 }
 
 export async function hmacHex(secret, message) {

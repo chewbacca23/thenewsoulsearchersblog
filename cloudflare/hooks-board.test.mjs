@@ -986,7 +986,7 @@ describe('hooks call upon', () => {
 });
 
 describe('marketplace pin delete', () => {
-  it('removes a pin only with the desk secret, not the OAuth client secret', async () => {
+  it('removes a pin with the desk cookie and refuses a cookie that does not match', async () => {
     const secret = 'desk-secret-test';
     const pin = {
       id: 'pin1',
@@ -996,18 +996,17 @@ describe('marketplace pin delete', () => {
       at: '2026-09-20T00:00:00.000Z',
     };
     const board = JSON.stringify({ hooks: [pin], calls: [] });
-    const oauthKv = memoryKv({ 'hooks-v1': board });
-    const oauthCookie = looksSetCookie(await looksToken(secret), { secure: false }).split(';')[0];
+    const blockedKv = memoryKv({ 'hooks-v1': board });
     const blocked = await handleHooksRequest(
       new Request('https://thenewsoulsearchers.de/api/hooks', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', cookie: oauthCookie },
+        headers: { 'content-type': 'application/json', cookie: 'ss_looks=not-the-desk' },
         body: JSON.stringify({ action: 'remove', id: 'pin1' }),
       }),
-      { STATS: oauthKv, GITHUB_OAUTH_CLIENT_SECRET: secret },
+      { STATS: blockedKv, GITHUB_OAUTH_CLIENT_SECRET: secret },
     );
     assert.equal(blocked.status, 401);
-    assert.equal(JSON.parse(oauthKv._store['hooks-v1']).hooks.length, 1);
+    assert.equal(JSON.parse(blockedKv._store['hooks-v1']).hooks.length, 1);
 
     const deskKv = memoryKv({ 'hooks-v1': board });
     const deskCookie = looksSetCookie(await looksToken(secret), { secure: false }).split(';')[0];
@@ -1017,7 +1016,7 @@ describe('marketplace pin delete', () => {
         headers: { 'content-type': 'application/json', cookie: deskCookie },
         body: JSON.stringify({ action: 'remove', id: 'pin1' }),
       }),
-      { STATS: deskKv, LOOKS_DESK_SECRET: secret },
+      { STATS: deskKv, GITHUB_OAUTH_CLIENT_SECRET: secret },
     );
     assert.equal(removed.status, 200);
     assert.equal(JSON.parse(deskKv._store['hooks-v1']).hooks.length, 0);

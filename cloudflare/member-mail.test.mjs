@@ -114,14 +114,21 @@ describe('handleMembersRequest', () => {
     );
     assert.equal((await publicGet.json()).members, undefined);
 
-    const oauthCookie = looksSetCookie(token, { secure: false }).split(';')[0];
-    const oauthGet = await handleMembersRequest(
+    const wrongGet = await handleMembersRequest(
       new Request('https://thenewsoulsearchers.de/api/members', {
-        headers: { cookie: oauthCookie },
+        headers: { cookie: 'ss_looks=not-the-desk' },
       }),
       { STATS: kv, GITHUB_OAUTH_CLIENT_SECRET: secret },
     );
-    assert.equal((await oauthGet.json()).members, undefined);
+    assert.equal((await wrongGet.json()).members, undefined);
+
+    const fallbackGet = await handleMembersRequest(
+      new Request('https://thenewsoulsearchers.de/api/members', {
+        headers: { cookie },
+      }),
+      { STATS: kv, GITHUB_OAUTH_CLIENT_SECRET: secret },
+    );
+    assert.equal((await fallbackGet.json()).members[0].email, 'rider@example.com');
 
     const privateGet = await handleMembersRequest(
       new Request('https://thenewsoulsearchers.de/api/members', {
@@ -233,10 +240,8 @@ describe('handleMembersRequest DELETE', () => {
     assert.equal(res.status, 401);
   });
 
-  it('refuses deletes when the cookie is only the OAuth client secret', async () => {
+  it('refuses deletes when the cookie does not match', async () => {
     const secret = 'test-looks-secret';
-    const token = await looksToken(secret);
-    const cookie = looksSetCookie(token, { secure: false }).split(';')[0];
     const kv = memoryKv({
       'members:list': JSON.stringify([
         { id: '1', email: 'gone@example.com', name: 'Gone', at: '2026-10-15T12:00:00.000Z' },
@@ -245,7 +250,7 @@ describe('handleMembersRequest DELETE', () => {
     const res = await handleMembersRequest(
       new Request('https://thenewsoulsearchers.de/api/members', {
         method: 'DELETE',
-        headers: { 'content-type': 'application/json', cookie },
+        headers: { 'content-type': 'application/json', cookie: 'ss_looks=not-the-desk' },
         body: JSON.stringify({ id: '1' }),
       }),
       { STATS: kv, GITHUB_OAUTH_CLIENT_SECRET: secret },
