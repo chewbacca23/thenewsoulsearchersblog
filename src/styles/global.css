@@ -382,6 +382,12 @@ p {
   font-size: 0.88rem;
 }
 
+.looks .pages .postcard-sent-card {
+  color: rgba(215, 224, 232, 0.84);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
 .looks .pages .looks-recent-when {
   color: var(--amber-hot);
   font-family: var(--font-display);

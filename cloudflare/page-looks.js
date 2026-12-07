@@ -7,8 +7,10 @@
 import { timingSafeEqual } from './kit-room.js';
 import { membersListHtml, readMemberList } from './member-mail.js';
 import {
+  listPostcardSends,
   postcardSharesListHtml,
   readPostcardShares,
+  readPostcardWallJson,
 } from './postcard-shares.js';
 
 const STORE_KEY = 'looks-v1';
@@ -830,7 +832,8 @@ export function looksDashboardPage(summary, members = [], shares = []) {
   );
   const memberCount = Array.isArray(members) ? members.length : 0;
   const memberRows = membersListHtml(members);
-  const shareCount = Array.isArray(shares) ? shares.length : 0;
+  const sends = listPostcardSends(shares);
+  const shareCount = sends.length;
   const shareRows = postcardSharesListHtml(shares);
 
   return new Response(
@@ -881,6 +884,7 @@ export function looksDashboardPage(summary, members = [], shares = []) {
     li .looks-name { color:var(--paper); font-weight:400; }
     .looks-recent-main { display:flex; flex-direction:column; gap:.2rem; min-width:0; }
     .looks-recent-meta { color:rgba(215,224,232,.62); font-size:.88rem; }
+    .postcard-sent-card { color:rgba(215,224,232,.84); font-size:.92rem; line-height:1.35; }
     .looks-recent-when { color:var(--amber-hot); font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif; font-size:.95rem; font-weight:300; text-align:right; white-space:nowrap; }
     .empty { color:rgba(215,224,232,.62); }
     .note { margin:.35rem 0 .75rem; color:rgba(215,224,232,.62); font-size:.9rem; }
@@ -939,8 +943,8 @@ export function looksDashboardPage(summary, members = [], shares = []) {
     <h2>Free members <span data-members-count>${memberCount}</span></h2>
     <p class="lead" style="margin-top:-.35rem;margin-bottom:.85rem;font-size:.92rem">Private for you. Everyone who joined the free list, newest first.</p>
     <ol data-members-list>${memberRows}</ol>
-    <h2>Postcards started <span data-postcard-shares-count>${shareCount}</span></h2>
-    <p class="lead" style="margin-top:-.35rem;margin-bottom:.85rem;font-size:.92rem">Private for you. Someone tapped Send this ride — they send it themselves.</p>
+    <h2>Postcards sent <span data-postcard-shares-count>${shareCount}</span></h2>
+    <p class="lead" style="margin-top:-.35rem;margin-bottom:.85rem;font-size:.92rem">Private for you. Who, where, when, and the card when we have it. Newest first. Sender place stays off the public site.</p>
     <ol data-postcard-shares-list>${shareRows}</ol>
     <p class="back"><a href="/">← Home</a> · <a href="/admin/">Editor</a></p>
   </main>
@@ -1164,7 +1168,8 @@ export function fillLooksInHtml(html, summary, members = [], shares = []) {
   const year = String(Number(summary?.year) || 0);
   const total = String(Number(summary?.total) || 0);
   const memberCount = String(Array.isArray(members) ? members.length : 0);
-  const shareCount = String(Array.isArray(shares) ? shares.length : 0);
+  const wall = readPostcardWallJson(html);
+  const shareCount = String(listPostcardSends(shares, wall).length);
   const rows = looksPageRows(summary?.pages);
   const recentRows = looksRecentRows(
     summary?.recent,
@@ -1201,7 +1206,7 @@ export function fillLooksInHtml(html, summary, members = [], shares = []) {
     { wideLabel: true },
   );
   const memberRows = membersListHtml(members);
-  const shareRows = postcardSharesListHtml(shares);
+  const shareRows = postcardSharesListHtml(shares, wall);
   const recentList = Array.isArray(summary?.recent) ? summary.recent : [];
   const recentCount = String(recentList.length);
   // Embed JSON so the browser can paint the feed even if an HTML replace misses.

@@ -47,6 +47,7 @@ const countLabel =
           data-slug={slug}
           data-title={title}
           data-path={`/postcard/${slug}`}
+          data-card={line}
         >Send this ride</a>
         {readHref ? <a class="read" href={readHref}>Read the ride</a> : null}
       </p>
@@ -289,6 +290,7 @@ const countLabel =
       slug: link.getAttribute('data-slug') || '',
       title: link.getAttribute('data-title') || '',
       path: link.getAttribute('data-path') || '',
+      card: link.getAttribute('data-card') || '',
     });
     try {
       if (navigator.sendBeacon) {

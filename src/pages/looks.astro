@@ -1,6 +1,21 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MemberDelete from '../components/MemberDelete.astro';
+import { newestFirst } from '../lib/newest';
+
+const postcardWall = newestFirst(
+  await getCollection('postcardWall', ({ data }) => !data.draft),
+  (entry) => entry.data.sentAt,
+).map((entry) => ({
+  who: entry.data.who,
+  title: entry.data.rideTitle,
+  slug: entry.data.rideSlug,
+  path: `/postcard/${entry.data.rideSlug}`,
+  card: entry.data.line,
+  at: entry.data.sentAt.toISOString(),
+}));
+const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
 ---
 
 <BaseLayout
@@ -281,14 +296,16 @@ import MemberDelete from '../components/MemberDelete.astro';
       </ol>
 
       <h2 class="pages-title">
-        Postcards started <span data-postcard-shares-count>—</span>
+        Postcards sent <span data-postcard-shares-count>—</span>
       </h2>
       <p class="note">
-        Private for you. Someone tapped Send this ride; they send it themselves. Newest first.
+        Private for you. Who sent it, where they were, when, and the card when we have the words.
+        Newest first. Sender place stays off the public site.
       </p>
       <ol class="pages" data-postcard-shares-list>
-        <li class="empty">No postcards started yet. When someone taps Send this ride, it shows here.</li>
+        <li class="empty">No postcards sent yet. When someone taps Send this ride, it shows here.</li>
       </ol>
+      <script type="application/json" data-postcard-wall-json set:html={postcardWallJson}></script>
     </div>
   </section>
   <MemberDelete />

@@ -2,8 +2,9 @@
  * Visitors send postcards themselves (mailto). When they tap Send this ride,
  * we record the intent and quietly tell Henrik.
  *
- * POST /api/postcard-shares  { slug, title, path, website? }
+ * POST /api/postcard-shares  { slug, title, path, who?, card?, website? }
  * GET  /api/postcard-shares  → public { ok } / private { shares, count } with looks cookie
+ * Place is taken from the edge and returned only on the private desk.
  */
 
 import { cleanLine, deliverContact } from './contact-mail.js';
@@ -11,6 +12,8 @@ import { cleanLine, deliverContact } from './contact-mail.js';
 export const MAX_TITLE = 160;
 export const MAX_SLUG = 120;
 export const MAX_PATH = 200;
+export const MAX_WHO = 80;
+export const MAX_CARD = 700;
 export const STORE_LIMIT = 100;
 export const RATE_WINDOW_SEC = 60 * 60;
 export const RATE_MAX = 20;
@@ -67,8 +70,17 @@ async function underRateLimit(env, key) {
   return true;
 }
 
+function plainBit(raw, max) {
+  return cleanLine(raw, max)
+    .replace(/<[^>]*>/g, '')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /**
  * @param {unknown} body
+ * Place, IP, and email from the visitor are ignored. Where comes from the edge, not the body.
  */
 export function parseShareBody(body) {
   const data = body && typeof body === 'object' ? body : {};
@@ -81,6 +93,8 @@ export function parseShareBody(body) {
       .slice(0, MAX_SLUG),
     title: cleanLine(data.title, MAX_TITLE),
     path,
+    who: plainBit(data.who || data.name, MAX_WHO),
+    card: plainBit(data.card || data.line || data.words, MAX_CARD),
     website: cleanLine(data.website || data.company, 80),
   };
 }
@@ -109,8 +123,42 @@ export async function readPostcardShares(env) {
 }
 
 /**
+ * City and country from the edge. Never the IP, and never a place the browser claims.
+ * @param {{ cf?: { city?: string, country?: string }, headers?: { get: (name: string) => string | null }, url?: string }} request
+ */
+export async function placeFromShareRequest(request) {
+  try {
+    const { lookFromRequest, countryLabel } = await import('./page-looks.js');
+    const place = lookFromRequest(request);
+    const city = place.city || '';
+    const country = place.country || '';
+    const countryName = country ? countryLabel(country) : '';
+    const where = [city, countryName && countryName !== city ? countryName : '']
+      .filter(Boolean)
+      .join(', ');
+    return { city, country, where };
+  } catch {
+    return { city: '', country: '', where: '' };
+  }
+}
+
+/**
+ * What the sender's browser may see back. Place and the written card stay on the desk.
+ * @param {{ id?: string, slug?: string, title?: string, path?: string, at?: string }} entry
+ */
+export function publicShareEcho(entry) {
+  return {
+    id: entry?.id || '',
+    slug: entry?.slug || '',
+    title: entry?.title || '',
+    path: entry?.path || '',
+    at: entry?.at || '',
+  };
+}
+
+/**
  * @param {any} env
- * @param {{ slug: string, title: string, path: string }} fields
+ * @param {{ slug?: string, title?: string, path?: string, who?: string, card?: string, city?: string, country?: string, where?: string }} fields
  */
 export async function savePostcardShare(env, fields) {
   const kv = env?.STATS;
@@ -127,6 +175,11 @@ export async function savePostcardShare(env, fields) {
     path: fields.path || (fields.slug ? `/postcard/${fields.slug}` : ''),
     at: new Date().toISOString(),
   };
+  if (fields.who) entry.who = fields.who;
+  if (fields.card) entry.card = fields.card;
+  if (fields.city) entry.city = fields.city;
+  if (fields.country) entry.country = fields.country;
+  if (fields.where) entry.where = fields.where;
   let list = await readPostcardShares(env);
   list = [entry, ...list].slice(0, STORE_LIMIT);
   await kv.put(SHARES_LIST_KEY, JSON.stringify(list));
@@ -186,23 +239,107 @@ export function formatShareWhen(iso) {
   }
 }
 
+function sendTime(row) {
+  const at = Date.parse(String(row?.at || ''));
+  return Number.isNaN(at) ? 0 : at;
+}
+
+function plainStored(value) {
+  return String(value || '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function sendWhere(row) {
+  const written = plainStored(row?.where);
+  if (written) return written;
+  const city = plainStored(row?.city);
+  const country = plainStored(row?.country);
+  return [city, country].filter(Boolean).join(', ');
+}
+
 /**
- * Private roster HTML for /looks.
- * @param {Array<{ title?: string, path?: string, slug?: string, at?: string }>} shares
+ * One desk row: who, where, when, and the card text when the record has them.
+ * @param {Record<string, unknown>} row
  */
-export function postcardSharesListHtml(shares) {
-  const list = Array.isArray(shares) ? shares : [];
+function normalizePostcardSend(row) {
+  const source = row && typeof row === 'object' ? row : {};
+  const slug = String(source.slug || source.rideSlug || '').trim();
+  const path = String(source.path || (slug ? `/postcard/${slug}` : '/postcard'));
+  return {
+    who: plainStored(source.who),
+    where: sendWhere(source),
+    at: String(source.at || source.sentAt || '').trim(),
+    title: plainStored(source.title || source.rideTitle || slug || 'a ride') || 'a ride',
+    path,
+    card: plainStored(source.card || source.line),
+  };
+}
+
+/**
+ * Live sends plus the Trail wall, newest first.
+ * @param {unknown} shares
+ * @param {unknown} [wall]
+ */
+export function listPostcardSends(shares, wall = []) {
+  const live = Array.isArray(shares) ? shares : [];
+  const ticks = Array.isArray(wall) ? wall : [];
+  return [...live, ...ticks]
+    .map((row) => normalizePostcardSend(row))
+    .sort((a, b) => sendTime(b) - sendTime(a));
+}
+
+/**
+ * Public wall ticks embedded in the private /looks page.
+ * @param {string} html
+ */
+export function readPostcardWallJson(html) {
+  const match = String(html || '').match(
+    /<script\b[^>]*\bdata-postcard-wall-json\b[^>]*>([\s\S]*?)<\/script>/i,
+  );
+  if (!match) return [];
+  try {
+    const data = JSON.parse(match[1]);
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Private roster HTML for /looks. Sender place is only rendered here.
+ * @param {unknown} shares
+ * @param {unknown} [wall]
+ */
+export function postcardSharesListHtml(shares, wall = []) {
+  const list = listPostcardSends(shares, wall);
   if (!list.length) {
-    return '<li class="empty">No postcards started yet. When someone taps Send this ride, it shows here.</li>';
+    return '<li class="empty">No postcards sent yet. When someone taps Send this ride, it shows here.</li>';
   }
   return list
     .map((row) => {
-      const title = escapeHtml(row?.title || row?.slug || 'a ride');
-      const path =
-        row?.path || (row?.slug ? `/postcard/${row.slug}` : '/postcard');
-      const href = escapeHtml(path);
-      const when = formatShareWhen(row?.at);
-      return `<li><a href="${href}">${title}</a><span>${escapeHtml(when)}</span></li>`;
+      const title = escapeHtml(row.title || 'a ride');
+      const href = escapeHtml(row.path || '/postcard');
+      const when = escapeHtml(formatShareWhen(row.at));
+      const metaBits = [];
+      if (row.who) metaBits.push(escapeHtml(row.who));
+      if (row.where) metaBits.push(escapeHtml(row.where));
+      const meta = metaBits.length
+        ? `<span class="looks-recent-meta">${metaBits.join(' · ')}</span>`
+        : '';
+      const card = row.card
+        ? `<span class="postcard-sent-card">${escapeHtml(row.card)}</span>`
+        : '';
+      return (
+        `<li class="postcard-sent">` +
+        `<span class="looks-recent-main">` +
+        `<a href="${href}">${title}</a>${meta}${card}` +
+        `</span>` +
+        `<span class="looks-recent-when">${when}</span>` +
+        `</li>`
+      );
     })
     .join('');
 }
@@ -260,13 +397,19 @@ export async function handlePostcardSharesRequest(request, env) {
   if (problem) return json({ ok: false, error: problem }, 400);
 
   try {
-    const saved = await savePostcardShare(env, fields);
+    const place = await placeFromShareRequest(request);
+    const saved = await savePostcardShare(env, {
+      ...fields,
+      city: place.city,
+      country: place.country,
+      where: place.where,
+    });
     try {
       await notifyPostcardShare(env, fields);
     } catch (mailErr) {
       console.error('postcard share notify failed', mailErr);
     }
-    return json({ ok: true, share: saved });
+    return json({ ok: true, share: publicShareEcho(saved) });
   } catch (error) {
     const code = error && typeof error === 'object' ? error.code : '';
     if (code === 'E_SHARES_KV') {
