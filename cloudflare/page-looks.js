@@ -1,6 +1,8 @@
 /**
  * Anonymous page opens for Henrik's Looks dashboard.
  * No cookies, no names. One count per open of a public page.
+ * People are a separate count: one address once in each window, and only
+ * from the day a visitor id is stored. Older opens stay as page views.
  * Also fills the private free-members roster (emails stay off the public site).
  */
 
@@ -67,8 +69,23 @@ export function berlinMonthLabel(monthKey) {
 export const RECENT_LOOKS_LIMIT = 10;
 
 export function emptyLooks() {
-  return { total: 0, days: {}, paths: {}, countries: {}, cities: {}, from: {}, recent: [] };
+  return {
+    total: 0,
+    days: {},
+    paths: {},
+    countries: {},
+    cities: {},
+    from: {},
+    recent: [],
+    peopleDays: {},
+  };
 }
+
+/** Safety cap so one noisy day cannot grow the Looks record without bound. */
+export const PEOPLE_DAY_CAP = 4096;
+
+/** Shown until the first address is stored. No past people are invented. */
+export const PEOPLE_WAITING_LINE = 'People from the day a visitor id is stored';
 
 /** ISO timestamp already stored on the counter, if the record has one. */
 const TRACKED_AT_KEYS = ['trackedAt', 'since', 'startedAt', 'started', 'firstAt', 'trackingSince'];
@@ -122,6 +139,100 @@ export function trackingSinceLine(data) {
   return `Tracking since ${formatted}`;
 }
 
+/** Calendar day already stored as YYYY-MM-DD. */
+export function normalizePeopleSince(raw) {
+  const day = String(raw || '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '';
+}
+
+/** Stable id for one address. Empty when there is nothing to identify. */
+export function normalizeVisitorId(raw) {
+  const value = String(raw || '').trim().toLowerCase();
+  return /^[0-9a-f]{16}$/.test(value) ? value : '';
+}
+
+function fnv1a64(text) {
+  let hash = 0xcbf29ce484222325n;
+  const prime = 0x100000001b3n;
+  const mask = 0xffffffffffffffffn;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= BigInt(text.charCodeAt(i));
+    hash = (hash * prime) & mask;
+  }
+  return hash.toString(16).padStart(16, '0');
+}
+
+/** One visitor id per network address. Not a name, and not reversible on purpose. */
+export function visitorIdFromIp(ip) {
+  const value = sanitizeIp(ip);
+  if (!value) return '';
+  return fnv1a64(value);
+}
+
+export function copyPeopleDays(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const next = {};
+  for (const [day, ids] of Object.entries(raw)) {
+    if (!normalizePeopleSince(day)) continue;
+    if (!ids || typeof ids !== 'object' || Array.isArray(ids)) continue;
+    const set = {};
+    for (const [id, flag] of Object.entries(ids)) {
+      const clean = normalizeVisitorId(id);
+      if (!clean || !flag) continue;
+      set[clean] = 1;
+    }
+    if (Object.keys(set).length) next[day] = set;
+  }
+  return next;
+}
+
+/** Distinct addresses whose stored day passes includeDay. */
+export function countPeople(peopleDays, includeDay) {
+  const seen = new Set();
+  for (const [day, ids] of Object.entries(peopleDays || {})) {
+    if (!normalizePeopleSince(day) || !includeDay(day)) continue;
+    for (const id of Object.keys(ids || {})) {
+      const clean = normalizeVisitorId(id);
+      if (clean && ids[id]) seen.add(clean);
+    }
+  }
+  return seen.size;
+}
+
+function formatDayKey(day) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return '';
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12)));
+}
+
+/**
+ * Day the people counter actually started. A stored stamp wins; otherwise the
+ * earliest day that has a visitor id. Blank when no one has been stored.
+ */
+export function peopleStartDay(data) {
+  const stored = normalizePeopleSince(data?.peopleSince);
+  if (stored) return stored;
+  let earliest = '';
+  for (const [day, ids] of Object.entries(data?.peopleDays || {})) {
+    if (!normalizePeopleSince(day)) continue;
+    if (!ids || typeof ids !== 'object' || !Object.keys(ids).length) continue;
+    if (!earliest || day < earliest) earliest = day;
+  }
+  return earliest;
+}
+
+/** Plain line for Henrik. Dates only appear once a visitor id has been stored. */
+export function peopleSinceLine(data) {
+  const formatted = formatDayKey(peopleStartDay(data));
+  if (!formatted) return PEOPLE_WAITING_LINE;
+  return `People from ${formatted}`;
+}
+
 export function sanitizePath(raw) {
   if (typeof raw !== 'string') return '/';
   let path = raw.split('?')[0].split('#')[0].trim();
@@ -154,9 +265,21 @@ export function applyLook(data, path, day, extras = {}) {
     cities: { ...(data.cities || {}) },
     from: { ...(data.from || {}) },
     recent: Array.isArray(data.recent) ? [...data.recent] : [],
+    peopleDays: copyPeopleDays(data.peopleDays),
   };
   const trackedAt = storedTrackingStamp(data);
   if (trackedAt) next.trackedAt = trackedAt;
+  const peopleSince = peopleStartDay(data);
+  if (peopleSince) next.peopleSince = peopleSince;
+  const visitor = normalizeVisitorId(extras.visitor) || visitorIdFromIp(extras.ip);
+  if (visitor && normalizePeopleSince(day)) {
+    const daySet = { ...(next.peopleDays[day] || {}) };
+    if (daySet[visitor] || Object.keys(daySet).length < PEOPLE_DAY_CAP) {
+      daySet[visitor] = 1;
+      next.peopleDays[day] = daySet;
+      if (!next.peopleSince) next.peopleSince = day;
+    }
+  }
   next.total += 1;
   next.days[day] = (Number(next.days[day]) || 0) + 1;
   next.paths[path] = (Number(next.paths[path]) || 0) + 1;
@@ -332,6 +455,7 @@ export function summarizeLooks(data, now = new Date()) {
   const weekBars = recentWeekBars(days, now, 8);
   const monthBars = recentMonthBars(days, now, 12);
   const recent = recentLooks(data.recent);
+  const peopleDays = data.peopleDays || {};
   return {
     today: Number(days[today]) || 0,
     week,
@@ -348,6 +472,12 @@ export function summarizeLooks(data, now = new Date()) {
     weekBars,
     monthBars,
     since: trackingSinceLine(data),
+    peopleToday: countPeople(peopleDays, (key) => key === today),
+    peopleWeek: countPeople(peopleDays, (key) => weekDays.includes(key)),
+    peopleMonth: countPeople(peopleDays, (key) => String(key).startsWith(thisMonth)),
+    peopleYear: countPeople(peopleDays, (key) => String(key).startsWith(thisYear)),
+    peopleTotal: countPeople(peopleDays, () => true),
+    peopleSince: peopleSinceLine(data),
   };
 }
 
@@ -576,6 +706,10 @@ export function kvLooksStore(kv) {
           cities: parsed.cities && typeof parsed.cities === 'object' ? parsed.cities : {},
           from: parsed.from && typeof parsed.from === 'object' ? parsed.from : {},
           recent: Array.isArray(parsed.recent) ? parsed.recent.slice(-RECENT_LOOKS_LIMIT) : [],
+          peopleDays: copyPeopleDays(parsed.peopleDays),
+          ...(normalizePeopleSince(parsed.peopleSince)
+            ? { peopleSince: normalizePeopleSince(parsed.peopleSince) }
+            : {}),
           ...(storedTrackingStamp(parsed) ? { trackedAt: storedTrackingStamp(parsed) } : {}),
         };
       } catch {
@@ -892,6 +1026,16 @@ export function looksDashboardPage(summary, members = [], shares = []) {
   const shareCount = sends.length;
   const shareRows = postcardSharesListHtml(shares);
   const since = escapeHtml(typeof summary?.since === 'string' ? summary.since : '');
+  const peopleToday = Number(summary?.peopleToday) || 0;
+  const peopleWeek = Number(summary?.peopleWeek) || 0;
+  const peopleMonth = Number(summary?.peopleMonth) || 0;
+  const peopleYear = Number(summary?.peopleYear) || 0;
+  const peopleTotal = Number(summary?.peopleTotal) || 0;
+  const peopleSince = escapeHtml(
+    typeof summary?.peopleSince === 'string' && summary.peopleSince
+      ? summary.peopleSince
+      : PEOPLE_WAITING_LINE,
+  );
 
   return new Response(
     `<!doctype html>
@@ -924,6 +1068,7 @@ export function looksDashboardPage(summary, members = [], shares = []) {
     .card-num { margin:0; max-width:100%; overflow:hidden; color:var(--crt); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:1.25rem; font-weight:700; line-height:1; }
     .looks-since { position:relative; z-index:2; margin:.75rem 0 0; color:var(--crt-dim); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:.72rem; letter-spacing:.02em; text-align:center; text-shadow:0 0 6px rgba(255,176,0,.25); }
     .looks-since:empty { display:none; }
+    .looks-people-mark { margin-top:1.15rem; }
     .card-num.is-solari { display:flex; justify-content:center; }
     .solari-row { display:inline-flex; gap:3px; align-items:center; justify-content:center; max-width:100%; }
     .solari-flap { position:relative; flex:0 0 auto; width:22px; height:34px; display:inline-flex; align-items:center; justify-content:center; border-radius:2px; border:1px solid rgba(255,176,0,.18); background:linear-gradient(180deg,#12180c 0%,#0a0e06 48%,#050703 52%,#0c1208 100%); box-shadow:inset 0 1px 0 rgba(255,176,0,.08),inset 0 -1px 0 rgba(0,0,0,.7),0 0 6px rgba(255,176,0,.12); overflow:hidden; perspective:240px; }
@@ -975,6 +1120,15 @@ export function looksDashboardPage(summary, members = [], shares = []) {
         <article class="looks-bay"><p class="looks-bay-label">Total</p><p class="card-num" data-looks="total">${total}</p></article>
       </div>
       <p class="looks-since" data-looks-since>${since}</p>
+      <p class="looks-board-mark looks-people-mark">People · once per window</p>
+      <div class="looks-board-row" role="group" aria-label="People">
+        <article class="looks-bay"><p class="looks-bay-label">Today</p><p class="card-num" data-people="today">${peopleToday}</p></article>
+        <article class="looks-bay"><p class="looks-bay-label">7 days</p><p class="card-num" data-people="week">${peopleWeek}</p></article>
+        <article class="looks-bay"><p class="looks-bay-label">Month</p><p class="card-num" data-people="month">${peopleMonth}</p></article>
+        <article class="looks-bay"><p class="looks-bay-label">Year</p><p class="card-num" data-people="year">${peopleYear}</p></article>
+        <article class="looks-bay"><p class="looks-bay-label">Total</p><p class="card-num" data-people="total">${peopleTotal}</p></article>
+      </div>
+      <p class="looks-since" data-people-since>${peopleSince}</p>
     </div>
     <h2>Latest opens <span>${Array.isArray(summary?.recent) ? summary.recent.length : 0}</span></h2>
     <p class="note">Each row is one real page open. Newest first — path, city, country, IP, referrer. City is Cloudflare IP geo (~60–80% right; VPN / mobile hubs can miss). Private for you. Open Home in another tab, refresh, and watch a row land.</p>
@@ -1009,7 +1163,7 @@ export function looksDashboardPage(summary, members = [], shares = []) {
     <p class="back"><a href="/">← Home</a> · <a href="/admin/">Editor</a></p>
   </main>
   <script>
-  (function(){var D='0123456789',reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;function parseTarget(raw){var t=String(raw||'').trim();if(!t||t==='—'||t==='-'||t==='–')return null;var d=t.replace(/[^\\d]/g,'');if(!d)return null;return (d.replace(/^0+(?=\\d)/,'')||'0').slice(0,5);}function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}function flapHtml(ch){return '<span class="solari-flap" aria-hidden="true"><span class="solari-flap-text">'+ch+'</span></span>';}async function flipTo(flap,toCh){var text=flap.querySelector('.solari-flap-text');if(!text)return;if(reduce){text.textContent=toCh;return;}flap.classList.remove('is-flipping');void flap.offsetWidth;flap.classList.add('is-flipping');await wait(140);text.textContent=toCh;await wait(160);flap.classList.remove('is-flipping');}async function runFlap(flap,finalCh,delay){await wait(delay);var text=flap.querySelector('.solari-flap-text');if(!text)return;if(reduce||finalCh==='—'){text.textContent=finalCh;return;}var spins=3+Math.floor(Math.random()*3);for(var i=0;i<spins;i++){var next=i===spins-1?finalCh:D[Math.floor(Math.random()*10)];await flipTo(flap,next);}if(text.textContent!==finalCh)await flipTo(flap,finalCh);}function mount(el){if(!el||el.dataset.flapReady==='1'||!el.classList.contains('card-num'))return;var target=parseTarget(el.textContent);var chars=target?target.split(''):['—'];el.dataset.flapReady='1';el.setAttribute('aria-label',target||'—');el.classList.add('is-solari');el.innerHTML='<span class="solari-row">'+chars.map(flapHtml).join('')+'</span>';el.querySelectorAll('.solari-flap').forEach(function(flap,i){runFlap(flap,chars[i],60+i*90);});}document.querySelectorAll('.card-num[data-looks]').forEach(mount);})();
+  (function(){var D='0123456789',reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;function parseTarget(raw){var t=String(raw||'').trim();if(!t||t==='—'||t==='-'||t==='–')return null;var d=t.replace(/[^\\d]/g,'');if(!d)return null;return (d.replace(/^0+(?=\\d)/,'')||'0').slice(0,5);}function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}function flapHtml(ch){return '<span class="solari-flap" aria-hidden="true"><span class="solari-flap-text">'+ch+'</span></span>';}async function flipTo(flap,toCh){var text=flap.querySelector('.solari-flap-text');if(!text)return;if(reduce){text.textContent=toCh;return;}flap.classList.remove('is-flipping');void flap.offsetWidth;flap.classList.add('is-flipping');await wait(140);text.textContent=toCh;await wait(160);flap.classList.remove('is-flipping');}async function runFlap(flap,finalCh,delay){await wait(delay);var text=flap.querySelector('.solari-flap-text');if(!text)return;if(reduce||finalCh==='—'){text.textContent=finalCh;return;}var spins=3+Math.floor(Math.random()*3);for(var i=0;i<spins;i++){var next=i===spins-1?finalCh:D[Math.floor(Math.random()*10)];await flipTo(flap,next);}if(text.textContent!==finalCh)await flipTo(flap,finalCh);}function mount(el){if(!el||el.dataset.flapReady==='1'||!el.classList.contains('card-num'))return;var target=parseTarget(el.textContent);var chars=target?target.split(''):['—'];el.dataset.flapReady='1';el.setAttribute('aria-label',target||'—');el.classList.add('is-solari');el.innerHTML='<span class="solari-row">'+chars.map(flapHtml).join('')+'</span>';el.querySelectorAll('.solari-flap').forEach(function(flap,i){runFlap(flap,chars[i],60+i*90);});}document.querySelectorAll('.card-num[data-looks], .card-num[data-people]').forEach(mount);})();
   </script>
 </body>
 </html>`,
@@ -1272,6 +1426,16 @@ export function fillLooksInHtml(html, summary, members = [], shares = []) {
   // Embed JSON so the browser can paint the feed even if an HTML replace misses.
   const recentJson = escapeHtml(JSON.stringify(recentList));
   const since = escapeHtml(typeof summary?.since === 'string' ? summary.since : '');
+  const peopleToday = String(Number(summary?.peopleToday) || 0);
+  const peopleWeek = String(Number(summary?.peopleWeek) || 0);
+  const peopleMonth = String(Number(summary?.peopleMonth) || 0);
+  const peopleYear = String(Number(summary?.peopleYear) || 0);
+  const peopleTotal = String(Number(summary?.peopleTotal) || 0);
+  const peopleSince = escapeHtml(
+    typeof summary?.peopleSince === 'string' && summary.peopleSince
+      ? summary.peopleSince
+      : PEOPLE_WAITING_LINE,
+  );
   return String(html)
     .replace(/data-looks="today"([^>]*)>[\s\S]*?</, `data-looks="today"$1>${today}<`)
     .replace(/data-looks="week"([^>]*)>[\s\S]*?</, `data-looks="week"$1>${week}<`)
@@ -1279,6 +1443,12 @@ export function fillLooksInHtml(html, summary, members = [], shares = []) {
     .replace(/data-looks="year"([^>]*)>[\s\S]*?</, `data-looks="year"$1>${year}<`)
     .replace(/data-looks="total"([^>]*)>[\s\S]*?</, `data-looks="total"$1>${total}<`)
     .replace(/data-looks-since([^>]*)>[\s\S]*?</, `data-looks-since$1>${since}<`)
+    .replace(/data-people="today"([^>]*)>[\s\S]*?</, `data-people="today"$1>${peopleToday}<`)
+    .replace(/data-people="week"([^>]*)>[\s\S]*?</, `data-people="week"$1>${peopleWeek}<`)
+    .replace(/data-people="month"([^>]*)>[\s\S]*?</, `data-people="month"$1>${peopleMonth}<`)
+    .replace(/data-people="year"([^>]*)>[\s\S]*?</, `data-people="year"$1>${peopleYear}<`)
+    .replace(/data-people="total"([^>]*)>[\s\S]*?</, `data-people="total"$1>${peopleTotal}<`)
+    .replace(/data-people-since([^>]*)>[\s\S]*?</, `data-people-since$1>${peopleSince}<`)
     .replace(
       /data-looks-recent-count([^>]*)>[\s\S]*?</,
       `data-looks-recent-count$1>${recentCount}<`,
@@ -1574,7 +1744,13 @@ export async function handleLooksRequest(request, env) {
     /* sendBeacon can send the path as plain text */
   }
 
-  const result = await recordLook(store, path);
+  const result = await recordLook(store, path, new Date(), {
+    ip: sanitizeIp(
+      request.headers.get('cf-connecting-ip') ||
+        request.headers.get('true-client-ip') ||
+        request.headers.get('x-real-ip'),
+    ),
+  });
   return new Response(result.recorded ? null : JSON.stringify(result), {
     status: result.recorded ? 204 : 200,
     headers: { 'cache-control': 'no-store' },

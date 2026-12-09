@@ -58,6 +58,30 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
           </article>
         </div>
         <p class="looks-since" data-looks-since></p>
+        <p class="looks-board-mark looks-people-mark">People · once per window</p>
+        <div class="looks-board-row" role="group" aria-label="People">
+          <article class="looks-bay">
+            <p class="looks-bay-label">Today</p>
+            <p class="card-num" data-people="today">—</p>
+          </article>
+          <article class="looks-bay">
+            <p class="looks-bay-label">7 days</p>
+            <p class="card-num" data-people="week">—</p>
+          </article>
+          <article class="looks-bay">
+            <p class="looks-bay-label">Month</p>
+            <p class="card-num" data-people="month">—</p>
+          </article>
+          <article class="looks-bay">
+            <p class="looks-bay-label">Year</p>
+            <p class="card-num" data-people="year">—</p>
+          </article>
+          <article class="looks-bay">
+            <p class="looks-bay-label">Total</p>
+            <p class="card-num" data-people="total">—</p>
+          </article>
+        </div>
+        <p class="looks-since" data-people-since>People from the day a visitor id is stored</p>
       </div>
       <script is:inline>
         (function () {
@@ -139,7 +163,7 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
           }
 
           function boot() {
-            document.querySelectorAll('.card-num[data-looks]').forEach(mount);
+            document.querySelectorAll('.card-num[data-looks], .card-num[data-people]').forEach(mount);
           }
 
           if (document.readyState === 'loading') {
@@ -393,6 +417,10 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
 
   .looks-since:empty {
     display: none;
+  }
+
+  .looks-people-mark {
+    margin-top: 1.15rem;
   }
 
   .looks-board-row {

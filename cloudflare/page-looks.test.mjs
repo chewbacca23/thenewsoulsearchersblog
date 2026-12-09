@@ -32,6 +32,10 @@ import {
   shouldRecordPath,
   summarizeLooks,
   trackingSinceLine,
+  peopleSinceLine,
+  visitorIdFromIp,
+  kvLooksStore,
+  readLooks,
 } from './page-looks.js';
 
 const LOOKS_SECRET = 'test-looks-secret';
@@ -58,6 +62,12 @@ const SITE_LOOKS = `<html><body>
 <p class="card-num" data-looks="year">—</p>
 <p class="card-num" data-looks="total">—</p>
 <p class="looks-since" data-looks-since></p>
+<p class="card-num" data-people="today">—</p>
+<p class="card-num" data-people="week">—</p>
+<p class="card-num" data-people="month">—</p>
+<p class="card-num" data-people="year">—</p>
+<p class="card-num" data-people="total">—</p>
+<p class="looks-since" data-people-since>People from the day a visitor id is stored</p>
 <ol class="looks-bars" data-looks-days><li class="empty">no days</li></ol>
 <ol class="looks-bars" data-looks-weeks><li class="empty">no weeks</li></ol>
 <ol class="looks-bars" data-looks-months><li class="empty">no months</li></ol>
@@ -153,6 +163,80 @@ describe('summarizeLooks', () => {
     assert.equal(summary.recent[0].from, 'Google');
     assert.equal(summary.recent[2].path, '/');
     assert.equal(summary.since, 'Tracking since 31 December 2025');
+    assert.equal(summary.peopleToday, 0);
+    assert.equal(summary.peopleWeek, 0);
+    assert.equal(summary.peopleMonth, 0);
+    assert.equal(summary.peopleYear, 0);
+    assert.equal(summary.peopleTotal, 0);
+    assert.equal(summary.peopleSince, 'People from the day a visitor id is stored');
+  });
+});
+
+describe('people counts', () => {
+  it('counts one address once per window and does not turn old opens into people', () => {
+    const now = new Date('2026-09-04T12:00:00+02:00');
+    const today = berlinDay(now);
+    const yesterday = berlinDay(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+    let data = applyLook(emptyLooks(), '/', yesterday, { ip: '203.0.113.10' });
+    data = applyLook(data, '/now', today, { ip: '203.0.113.10' });
+    data = applyLook(data, '/stories', today, { ip: '203.0.113.10' });
+    data = applyLook(data, '/week', today, { ip: '198.51.100.8' });
+    data = applyLook(data, '/stores', today, {});
+    data = {
+      ...data,
+      days: { ...data.days, '2025-12-31': 7 },
+      total: data.total + 7,
+    };
+    const summary = summarizeLooks(data, now);
+    assert.equal(summary.today, 4);
+    assert.equal(summary.week, 5);
+    assert.equal(summary.total, 12);
+    assert.equal(summary.peopleToday, 2);
+    assert.equal(summary.peopleWeek, 2);
+    assert.equal(summary.peopleMonth, 2);
+    assert.equal(summary.peopleYear, 2);
+    assert.equal(summary.peopleTotal, 2);
+    assert.equal(summary.peopleSince, 'People from 3 September 2026');
+    assert.equal(data.peopleSince, yesterday);
+    assert.equal(visitorIdFromIp('203.0.113.10'), visitorIdFromIp('203.0.113.10'));
+    assert.notEqual(visitorIdFromIp('203.0.113.10'), visitorIdFromIp('198.51.100.8'));
+    assert.equal(visitorIdFromIp(''), '');
+    assert.equal(visitorIdFromIp('not-an-ip'), '');
+  });
+
+  it('ignores a raw address sitting only on the latest-opens feed', () => {
+    const summary = summarizeLooks(
+      {
+        total: 40,
+        days: { '2026-09-04': 40 },
+        recent: [{ t: '2026-09-04T10:00:00.000Z', path: '/', ip: '203.0.113.10' }],
+      },
+      new Date('2026-09-04T12:00:00+02:00'),
+    );
+    assert.equal(summary.today, 40);
+    assert.equal(summary.peopleToday, 0);
+    assert.equal(summary.peopleTotal, 0);
+    assert.equal(summary.peopleSince, peopleSinceLine({}));
+    assert.equal(peopleSinceLine({}), 'People from the day a visitor id is stored');
+  });
+
+  it('keeps people through the KV record without using the address as the id', async () => {
+    const kv = memoryKv();
+    const store = kvLooksStore(kv);
+    const now = new Date('2026-09-04T12:00:00+02:00');
+    await recordLook(store, '/', now, { ip: '203.0.113.10' });
+    await recordLook(store, '/now', now, { ip: '203.0.113.10' });
+    const summary = await readLooks(store, now);
+    assert.equal(summary.today, 2);
+    assert.equal(summary.peopleToday, 1);
+    assert.equal(summary.peopleTotal, 1);
+    assert.equal(summary.peopleSince, 'People from 4 September 2026');
+    const saved = JSON.parse(await kv.get('looks-v1'));
+    const ids = Object.values(saved.peopleDays).flatMap((set) => Object.keys(set));
+    assert.equal(ids.length, 1);
+    assert.match(ids[0], /^[0-9a-f]{16}$/);
+    assert.equal(saved.peopleSince, '2026-09-04');
+    assert.notEqual(ids[0], '203.0.113.10');
   });
 });
 
@@ -357,6 +441,39 @@ describe('GET/POST /api/looks', () => {
     const body = await get.json();
     assert.equal(body.total, 1);
     assert.equal(body.pages[0].path, '/now');
+    assert.equal(body.peopleTotal, 0);
+  });
+
+  it('counts the beacon address once when the page open is recorded too', async () => {
+    const auth = await looksAuthEnv({ STATS: memoryKv() });
+    const headers = { 'cf-connecting-ip': '203.0.113.10' };
+    await recordDocumentLook(
+      new Request('https://thenewsoulsearchers.de/now', { headers }),
+      auth,
+    );
+    const post = await handleLooksRequest(
+      new Request('https://thenewsoulsearchers.de/api/looks', {
+        method: 'POST',
+        headers: {
+          ...headers,
+          origin: 'https://thenewsoulsearchers.de',
+          'content-type': 'text/plain',
+        },
+        body: '/now',
+      }),
+      auth,
+    );
+    assert.equal(post.status, 204);
+    const body = await (
+      await handleLooksRequest(
+        withLooksCookie('https://thenewsoulsearchers.de/api/looks', auth.cookie),
+        auth,
+      )
+    ).json();
+    assert.equal(body.total, 2);
+    assert.equal(body.peopleToday, 1);
+    assert.equal(body.peopleTotal, 1);
+    assert.match(body.peopleSince, /^People from \d+ /);
   });
 
   it('keeps Looks private until login cookie is set', async () => {
@@ -635,6 +752,12 @@ describe('fillLooksInHtml', () => {
       weekBars: [{ label: '1–7 Sep', looks: 5 }],
       monthBars: [{ label: 'Sep 26', looks: 11 }],
       since: 'Tracking since 5 September 2026',
+      peopleToday: 1,
+      peopleWeek: 3,
+      peopleMonth: 4,
+      peopleYear: 6,
+      peopleTotal: 7,
+      peopleSince: 'People from 5 September 2026',
     });
     assert.match(html, /data-looks="today">2</);
     assert.match(html, /data-looks="week">5</);
@@ -642,6 +765,12 @@ describe('fillLooksInHtml', () => {
     assert.match(html, /data-looks="year">8</);
     assert.match(html, /data-looks="total">9</);
     assert.match(html, /data-looks-since>Tracking since 5 September 2026</);
+    assert.match(html, /data-people="today">1</);
+    assert.match(html, /data-people="week">3</);
+    assert.match(html, /data-people="month">4</);
+    assert.match(html, /data-people="year">6</);
+    assert.match(html, /data-people="total">7</);
+    assert.match(html, /data-people-since>People from 5 September 2026</);
     assert.match(html, /Home/);
     assert.match(html, /Germany/);
     assert.match(html, /Cologne/);
@@ -685,8 +814,15 @@ describe('looksDashboardPage', () => {
     assert.match(html, /<h2>Years<\/h2>/);
     assert.match(html, /<h2>Cities<\/h2>/);
     assert.match(html, /data-looks="month"/);
-    assert.match(html, /data-looks="today"/);
+    assert.match(html, /data-looks="today">2</);
     assert.match(html, /data-looks-since>Tracking since 5 September 2026</);
+    assert.match(html, /People · once per window/);
+    assert.match(html, /data-people="today">0</);
+    assert.match(html, /data-people="week">0</);
+    assert.match(html, /data-people="month">0</);
+    assert.match(html, /data-people="year">0</);
+    assert.match(html, /data-people="total">0</);
+    assert.match(html, /data-people-since>People from the day a visitor id is stored</);
     assert.match(html, /Home/);
     const withFrom = await looksDashboardPage({
       today: 1,
