@@ -27,3 +27,5 @@ We’ll ride our own bikes — the ones we already love — and treat the kilome
 On day ten we roll into Nice a bit tired, a bit sunburnt and extremely smug. The bikes get leaned carefully against the wall of the Café du Cycliste, the first coffee is ordered, and for a short, glorious moment, the coffee costs more than the whole train ticket. Worth it.
 
 After that: four days of doing absolutely nothing by the sea, before we fly or take the train home, with a tan line shaped like a jersey and stories that get better every time we tell them.
+
+If that sounds like your kind of week, there is room for a few more. [Say you are in](/spring).

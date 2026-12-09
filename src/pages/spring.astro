@@ -1,0 +1,770 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import saved from '../content/settings/site.json';
+import { publicEmail } from '../lib/site-settings';
+
+const email = publicEmail(saved);
+
+const beats = [
+  {
+    where: 'Start',
+    title: 'Freiburg',
+    text: 'Three of us take the train from Berlin with the bikes. One comes up from Cologne. Freiburg is where the group becomes a group, before anyone has to be impressive.',
+  },
+  {
+    where: 'West',
+    title: 'The canals',
+    text: 'Then we ride west. Quiet water, a path, a bakery when the legs ask. Nobody has to be a hero on day one. Heroes are for people who do not want a second croissant.',
+  },
+  {
+    where: 'South',
+    title: 'The Saône',
+    text: 'The river takes us down toward Lyon. The pace on a good day is about 25 km/h. Fast enough to feel like cyclists. Slow enough to still talk, laugh, and argue about whose turn it is at the front.',
+  },
+  {
+    where: 'The path',
+    title: 'The Rhône',
+    text: 'Flat, well signed, almost free of cars. The nicest cycle path in the country. Coffee counts as training. Lunch counts. Dinner is recovery, obviously.',
+  },
+  {
+    where: 'The wind',
+    title: 'The delta',
+    text: 'The Mistral blows from the north and pushes you south like a very enthusiastic friend. Sometimes it takes a hat. Tailwind is the universe saying keep going.',
+  },
+  {
+    where: 'Day ten',
+    title: 'Nice',
+    text: 'A bit tired, a bit sunburnt, extremely smug. The bikes lean against the wall at Café du Cycliste. The first coffee costs more than the train ticket. Worth it.',
+  },
+];
+---
+
+<BaseLayout
+  title="Spring to Nice"
+  description="Spring 2027. Ten days from Freiburg to Café du Cycliste in Nice. Canals, the Rhône, the Mistral at your back, then four days by the sea. A few more people. Your own bike."
+  image="/stories/img_5966.jpeg"
+>
+  <section class="opener" aria-label="Spring tour to Nice">
+    <img
+      class="opener-photo"
+      src="/stories/img_5966.jpeg"
+      alt="Four painted chairs on the promenade in Nice, facing the beach and the sea."
+      width="1200"
+      height="1600"
+      loading="eager"
+      fetchpriority="high"
+    />
+    <div class="opener-scrim" aria-hidden="true"></div>
+    <div class="site-shell opener-copy">
+      <p class="eyebrow">Spring 2027</p>
+      <h1>
+        <span>Freiburg</span>
+        <span class="to">to Nice</span>
+      </h1>
+      <p class="opener-lead">
+        Ten days south, just to drink a coffee by the sea. Canals, the Saône, the Rhône,
+        the Mistral at our backs. Then four days of nothing. There is room for a few more.
+      </p>
+      <div class="opener-actions">
+        <a class="btn btn-primary spring-cta" href="#come">I’m in</a>
+        <a class="btn btn-ghost spring-cta" href="/stories/freiburg-to-nice">Read the ride</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section band" aria-label="The shape of the week">
+    <div class="site-shell">
+      <ul class="facts">
+        <li><strong>10</strong> riding days</li>
+        <li><strong>25</strong> km/h, still talking</li>
+        <li><strong>1</strong> bike you already own</li>
+        <li><strong>4</strong> days by the water</li>
+      </ul>
+
+      <div class="letter">
+        <p class="eyebrow">The idea</p>
+        <h2>A bad idea nobody talked us out of</h2>
+        <p>
+          We could have the coffee at home. That is not the point. The point is a bike in the
+          luggage car, a long flat road south, and rolling into Nice with a tan line shaped like
+          a jersey.
+        </p>
+        <p>
+          It started as four friends. If you want the same kind of day — long, easy, a little smug
+          at the end — write. This is not a sportive and not a tour you buy. It is people riding
+          their own bikes to the sea.
+        </p>
+      </div>
+
+      <div class="days">
+        <div class="days-head">
+          <p class="eyebrow">The days</p>
+          <h2>How the road goes</h2>
+        </div>
+        <ol class="route">
+          {
+            beats.map((beat) => (
+              <li class="beat">
+                <p class="beat-where">{beat.where}</p>
+                <div>
+                  <h3>{beat.title}</h3>
+                  <p>{beat.text}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="rest" aria-label="After the riding">
+    <figure>
+      <img
+        src="/stories/nice-baie-des-anges.jpg"
+        alt="A person sitting on the promenade rail in Nice, looking out at the water."
+        width="1600"
+        height="1200"
+        loading="lazy"
+        decoding="async"
+      />
+    </figure>
+    <div class="rest-copy">
+      <p class="eyebrow">After day ten</p>
+      <h2>Four days of nothing</h2>
+      <p>
+        The riding stops. The sea does not. Four days of doing absolutely nothing before the
+        train or the plane home. The nothing is part of the tour. Sit. Swim. Eat fish. Tell the
+        story until it gets better than the week was.
+      </p>
+      <ul class="plain">
+        <li>
+          <strong>Not a race.</strong>
+          If the legs are quiet, the group is at the coffee. The Cologne rider already said he is
+          super fit. We’ll see.
+        </li>
+        <li>
+          <strong>Not a package.</strong>
+          Your bike, your train, your bed, your croissant. We are friends going south.
+        </li>
+        <li>
+          <strong>Not August.</strong>
+          Spring, while Nice is still a place you can sit. The exact week gets chosen with the
+          people who say yes, so the bike spots on the train still exist.
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section come" id="come" aria-label="Say you are in">
+    <div class="site-shell come-grid">
+      <div>
+        <p class="eyebrow">A hand up</p>
+        <h2>If this is your week, say so</h2>
+        <p class="come-lead">
+          Leave your name. Henrik writes back. A note here is not a booking. It means you want
+          the saddle and the sea, and we should save you a place in the conversation.
+        </p>
+        <p class="come-quiet">
+          Berlin on the train, Cologne, Freiburg, or you meet us further south. If you are not
+          sure yet, say that too.
+        </p>
+      </div>
+
+      <div>
+        <div id="spring-success" class="success" hidden>
+          <h3>Got it</h3>
+          <p>
+            Your note is on its way to Henrik. He can reply straight to the address you left.
+          </p>
+        </div>
+
+        <div id="spring-stopped" class="success success--soft" hidden>
+          <h3>Not delivered yet</h3>
+          <p>
+            The site could not hand the note over. Write
+            <a href={`mailto:${email}?subject=${encodeURIComponent('Spring 2027 — Freiburg to Nice')}`}>{email}</a>
+            and say you want the spring ride.
+          </p>
+        </div>
+
+        <p id="spring-error" class="error" hidden></p>
+
+        <form id="spring-form" class="form" method="post" action="/api/contact">
+          <label>
+            <span>Name</span>
+            <input type="text" name="name" required autocomplete="name" maxlength="120" />
+          </label>
+          <label>
+            <span>Email</span>
+            <input type="email" name="email" required autocomplete="email" maxlength="200" />
+          </label>
+          <label>
+            <span>I would start from</span>
+            <select name="from" required>
+              <option value="" selected disabled>Choose one</option>
+              <option>Berlin, on the train</option>
+              <option>Cologne</option>
+              <option>Freiburg</option>
+              <option>Somewhere further south</option>
+              <option>Not sure yet</option>
+            </select>
+          </label>
+          <label>
+            <span>A line about you, if you want</span>
+            <textarea
+              name="note"
+              rows="4"
+              maxlength="2000"
+              placeholder="The second croissant is non-negotiable."
+            ></textarea>
+          </label>
+          <label class="hp" aria-hidden="true">
+            <span>Company</span>
+            <input type="text" name="company" tabindex="-1" autocomplete="off" />
+          </label>
+          <button class="btn btn-primary spring-cta" type="submit">I’m in</button>
+        </form>
+
+        <p class="alt">
+          Prefer a direct line?
+          <a href={`mailto:${email}?subject=${encodeURIComponent('Spring 2027 — Freiburg to Nice')}`}>{email}</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    var form = document.getElementById('spring-form');
+    var success = document.getElementById('spring-success');
+    var stopped = document.getElementById('spring-stopped');
+    var errorBox = document.getElementById('spring-error');
+    if (!form) return;
+
+    var sending = false;
+    var locked = false;
+    var attempts = 0;
+    var MAX_ATTEMPTS = 2;
+    var SEND_TIMEOUT_MS = 20000;
+
+    function showError(text) {
+      if (!errorBox) return;
+      errorBox.textContent = text || 'Could not send just now.';
+      errorBox.hidden = false;
+    }
+
+    function hideError() {
+      if (!errorBox) return;
+      errorBox.hidden = true;
+      errorBox.textContent = '';
+    }
+
+    function setBusy(button, busy) {
+      var fields = form.querySelectorAll('input, textarea, select, button');
+      for (var i = 0; i < fields.length; i++) fields[i].disabled = busy || locked;
+      if (!button) return;
+      button.textContent = busy ? 'Sending…' : 'I’m in';
+    }
+
+    function showSent() {
+      locked = true;
+      form.hidden = true;
+      hideError();
+      if (stopped) stopped.hidden = true;
+      if (success) success.hidden = false;
+    }
+
+    function showStopped() {
+      locked = true;
+      form.hidden = true;
+      hideError();
+      if (success) success.hidden = true;
+      if (stopped) stopped.hidden = false;
+    }
+
+    function fetchWithTimeout(url, options, ms) {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = null;
+      var opts = options || {};
+      if (ctrl) opts.signal = ctrl.signal;
+      var pending = fetch(url, opts);
+      if (ctrl) {
+        timer = setTimeout(function () {
+          try {
+            ctrl.abort();
+          } catch (_) {}
+        }, ms);
+      }
+      return pending.finally(function () {
+        if (timer) clearTimeout(timer);
+      });
+    }
+
+    function buildMessage(data) {
+      var from = String(data.get('from') || '').trim();
+      var note = String(data.get('note') || '').trim();
+      var lines = [
+        'Spring 2027 — Freiburg to Nice',
+        '',
+        'I want in on the spring ride south.',
+        'I would start from: ' + (from || 'not said'),
+      ];
+      if (note) lines.push('', note);
+      return lines.join('\n');
+    }
+
+    async function sendNote(fields) {
+      if (sending || locked) return;
+      if (attempts >= MAX_ATTEMPTS) {
+        showStopped();
+        return;
+      }
+
+      sending = true;
+      attempts += 1;
+      hideError();
+      var button = form.querySelector('button[type="submit"]');
+      setBusy(button, true);
+
+      try {
+        var res = await fetchWithTimeout(
+          '/api/contact',
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(fields),
+          },
+          SEND_TIMEOUT_MS,
+        );
+        var data = {};
+        try {
+          data = await res.json();
+        } catch (_) {}
+
+        if (res.ok && data.ok) {
+          showSent();
+          return;
+        }
+
+        if ((data && data.mailto) || attempts >= MAX_ATTEMPTS) {
+          showStopped();
+          return;
+        }
+
+        showError(((data && data.error) || 'Could not send just now.') + ' One more try, then we stop.');
+      } catch (_) {
+        if (attempts >= MAX_ATTEMPTS) {
+          showStopped();
+          return;
+        }
+        showError('That send stalled. One more try, then we stop.');
+      } finally {
+        sending = false;
+        if (!locked) setBusy(button, false);
+      }
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (sending || locked) return;
+      var data = new FormData(form);
+      sendNote({
+        name: String(data.get('name') || '').trim(),
+        email: String(data.get('email') || '').trim(),
+        message: buildMessage(data),
+        company: String(data.get('company') || '').trim(),
+      });
+    });
+  })();
+</script>
+
+<style>
+  .opener {
+    position: relative;
+    display: grid;
+    min-height: calc(100vh - 4.25rem);
+    min-height: calc(100dvh - 4.25rem);
+    align-items: end;
+    overflow: hidden;
+    color: var(--paper);
+    background: var(--sea-deep);
+  }
+
+  .opener-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 46%;
+  }
+
+  .opener-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(12, 18, 24, 0.18) 0%, rgba(12, 18, 24, 0.12) 32%, rgba(12, 18, 24, 0.78) 72%, rgba(12, 18, 24, 0.94) 100%);
+  }
+
+  .opener-copy {
+    position: relative;
+    z-index: 1;
+    padding: 4.5rem 0 3.25rem;
+    max-width: 46rem;
+  }
+
+  .opener h1 {
+    margin: 0 0 0.85rem;
+    font-size: clamp(4.4rem, 13vw, 8.4rem);
+    font-weight: 300;
+    letter-spacing: 0;
+    line-height: 0.82;
+  }
+
+  .opener h1 span {
+    display: block;
+  }
+
+  .opener h1 .to {
+    color: var(--amber-hot);
+  }
+
+  .opener-lead {
+    max-width: 34rem;
+    margin: 0 0 1.5rem;
+    color: rgba(238, 243, 247, 0.9);
+    font-size: 1.15rem;
+    line-height: 1.55;
+    text-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .opener-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .spring-cta {
+    padding: 0.62rem 1.15rem;
+    font-size: 1rem;
+  }
+
+  .band {
+    padding-top: 2.5rem;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin: 0 0 3.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .facts li {
+    margin: 0;
+    padding: 1rem 1rem 0.9rem;
+    border: 1px solid rgba(215, 224, 232, 0.1);
+    border-radius: 1rem;
+    background: rgba(18, 26, 34, 0.45);
+    color: rgba(215, 224, 232, 0.72);
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+
+  .facts strong {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 0.9;
+    color: var(--paper);
+  }
+
+  .letter {
+    max-width: 38rem;
+    margin-bottom: 3.5rem;
+  }
+
+  .letter h2,
+  .days-head h2,
+  .rest-copy h2,
+  .come h2 {
+    margin: 0 0 0.75rem;
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 0.92;
+  }
+
+  .letter p:last-child {
+    margin-bottom: 0;
+  }
+
+  .days-head {
+    margin-bottom: 0.5rem;
+  }
+
+  .route {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .beat {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 0.5rem 1.5rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid rgba(215, 224, 232, 0.1);
+  }
+
+  .beat:last-child {
+    border-bottom: 1px solid rgba(215, 224, 232, 0.1);
+  }
+
+  .beat-where {
+    margin: 0;
+    padding-top: 0.45rem;
+    color: var(--amber);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .beat h3 {
+    margin: 0 0 0.35rem;
+    font-size: clamp(1.7rem, 3vw, 2.25rem);
+    font-weight: 400;
+  }
+
+  .beat p {
+    max-width: 38rem;
+    margin: 0;
+    color: rgba(215, 224, 232, 0.78);
+  }
+
+  .rest {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 2rem 3rem;
+    align-items: center;
+    width: min(100% - 2rem, var(--max));
+    margin: 0 auto 1rem;
+    padding: 1rem 0 2rem;
+  }
+
+  .rest figure {
+    margin: 0;
+    overflow: hidden;
+    border-radius: 1.15rem;
+    background: var(--sea-deep);
+  }
+
+  .rest img {
+    width: 100%;
+    height: 28rem;
+    object-fit: cover;
+    object-position: center 42%;
+  }
+
+  .rest-copy p {
+    color: rgba(215, 224, 232, 0.82);
+  }
+
+  .plain {
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .plain li {
+    margin: 0;
+    color: rgba(215, 224, 232, 0.78);
+  }
+
+  .plain strong {
+    color: var(--paper);
+    font-weight: 700;
+  }
+
+  .come {
+    padding-top: 2rem;
+    scroll-margin-top: 5.5rem;
+  }
+
+  .come-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(16rem, 1fr);
+    gap: 2rem 3.5rem;
+    align-items: start;
+  }
+
+  .come-lead {
+    max-width: 32rem;
+    color: rgba(215, 224, 232, 0.84);
+  }
+
+  .come-quiet {
+    max-width: 32rem;
+    color: rgba(215, 224, 232, 0.62);
+  }
+
+  .form {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .form[hidden],
+  #spring-success[hidden],
+  #spring-stopped[hidden],
+  #spring-error[hidden] {
+    display: none !important;
+  }
+
+  label {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  label span {
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(215, 224, 232, 0.72);
+  }
+
+  input,
+  textarea,
+  select {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(215, 224, 232, 0.18);
+    border-radius: 0.85rem;
+    background: rgba(26, 36, 48, 0.7);
+    color: var(--paper);
+    font: inherit;
+  }
+
+  select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--amber) 50%),
+      linear-gradient(135deg, var(--amber) 50%, transparent 50%);
+    background-position:
+      calc(100% - 1.15rem) 1.15rem,
+      calc(100% - 0.75rem) 1.15rem;
+    background-size:
+      6px 6px,
+      6px 6px;
+    background-repeat: no-repeat;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    outline: 2px solid rgba(212, 163, 90, 0.55);
+    outline-offset: 2px;
+    border-color: var(--amber);
+  }
+
+  .hp {
+    position: absolute;
+    left: -10000px;
+    top: auto;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .alt {
+    margin-top: 1.25rem;
+    color: rgba(215, 224, 232, 0.7);
+  }
+
+  .alt a,
+  .success a {
+    color: var(--amber-hot);
+  }
+
+  .error {
+    margin: 0 0 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(220, 90, 90, 0.45);
+    border-radius: 0.85rem;
+    background: rgba(80, 24, 24, 0.35);
+    color: rgba(255, 220, 220, 0.92);
+  }
+
+  .success {
+    margin-bottom: 1rem;
+    padding: 1.25rem 1.35rem;
+    border: 1px solid rgba(212, 163, 90, 0.35);
+    border-radius: 1rem;
+    background: rgba(30, 58, 69, 0.35);
+  }
+
+  .success--soft {
+    border-color: rgba(215, 224, 232, 0.2);
+    background: rgba(26, 36, 48, 0.55);
+  }
+
+  .success h3 {
+    margin: 0 0 0.45rem;
+    font-size: 1.7rem;
+  }
+
+  .success p {
+    margin: 0;
+    color: rgba(215, 224, 232, 0.82);
+  }
+
+  button:disabled {
+    opacity: 0.7;
+    cursor: wait;
+  }
+
+  @media (max-width: 800px) {
+    .facts {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .beat,
+    .rest,
+    .come-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .beat-where {
+      padding-top: 0;
+    }
+
+    .opener {
+      min-height: 88dvh;
+    }
+
+    .opener-copy {
+      padding-top: 6rem;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .facts {
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+
+    .facts li {
+      padding: 0.8rem 0.75rem;
+    }
+  }
+</style>

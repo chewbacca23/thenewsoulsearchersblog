@@ -26,14 +26,15 @@ const freshNav = {
   pulse: anyFresh(pulses.map((entry) => entry.data.pubDate)),
 };
 
-type NavLink = { href: string; label: string; match?: string; private?: boolean; fresh?: boolean };
+type NavLink = { href: string; label: string; match?: string; private?: boolean; fresh?: boolean; spring?: boolean };
 type NavItem =
-  | { type: 'link'; href: string; label: string; match?: string; private?: boolean; fresh?: boolean }
+  | { type: 'link'; href: string; label: string; match?: string; private?: boolean; fresh?: boolean; spring?: boolean }
   | { type: 'group'; label: string; children: NavLink[]; fresh?: boolean };
 
 const items: NavItem[] = [
   { type: 'link', href: '/', label: 'Home' },
   { type: 'link', href: '/stories', label: 'Rides', fresh: freshNav.rides },
+  { type: 'link', href: '/spring', label: 'Spring', match: '/spring', spring: true },
   {
     type: 'group',
     label: 'Trail',
@@ -97,7 +98,11 @@ function groupActive(children: NavLink[]) {
               href={item.href}
               class:list={[
                 'nav-link',
-                { active: linkActive(item.href, item.match), 'is-new': !!item.fresh },
+                {
+                  active: linkActive(item.href, item.match),
+                  'is-new': !!item.fresh,
+                  'nav-link--spring': item.spring,
+                },
               ]}
               aria-current={linkActive(item.href, item.match) ? 'page' : undefined}
             >
@@ -571,6 +576,11 @@ function groupActive(children: NavLink[]) {
   .nav-link.active,
   .nav-drop.active > .nav-drop-summary {
     color: var(--amber-hot);
+  }
+
+  .nav-link--spring {
+    color: var(--amber);
+    font-weight: 700;
   }
 
   /* New for 5 days — crest red so people know where to look. */

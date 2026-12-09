@@ -175,8 +175,31 @@ const hasRideLinks = heroSlides.some((slide) => slide.ride);
       </p>
       <div class="hero-actions reveal reveal-delay-3">
         <a class="btn btn-primary" href="/stories">The rides</a>
+        <a class="btn btn-ghost" href="/spring">Spring, to Nice</a>
       </div>
     </div>
+  </section>
+
+  <section class="spring-band" aria-label="Spring tour to Nice">
+    <a class="spring-band-link" href="/spring">
+      <img
+        src="/stories/img_5966.jpeg"
+        alt=""
+        width="1200"
+        height="1600"
+        loading="lazy"
+        decoding="async"
+      />
+      <span class="spring-band-scrim" aria-hidden="true"></span>
+      <span class="spring-band-copy">
+        <span class="eyebrow">Spring 2027</span>
+        <span class="spring-band-title">Freiburg to Nice</span>
+        <span class="spring-band-lead">
+          Ten days south, for a coffee by the sea. A few more people. Your own bike.
+        </span>
+        <span class="btn btn-primary">Come if you want</span>
+      </span>
+    </a>
   </section>
 
   <section class="section pulse-tease-section" aria-label="News">
@@ -314,6 +337,80 @@ const hasRideLinks = heroSlides.some((slide) => slide.ride);
     margin: 0 0 1.25rem;
     color: rgba(215, 224, 232, 0.72);
     max-width: 28rem;
+  }
+
+  .spring-band {
+    width: min(100% - 2rem, var(--max));
+    margin: 1.75rem auto 0;
+  }
+
+  .spring-band-link {
+    position: relative;
+    display: grid;
+    min-height: 16.5rem;
+    overflow: hidden;
+    border-radius: 1.15rem;
+    color: var(--paper);
+    text-decoration: none;
+    background: var(--sea-deep);
+  }
+
+  .spring-band-link img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 42%;
+  }
+
+  .spring-band-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(12, 18, 24, 0.82) 0%, rgba(12, 18, 24, 0.42) 58%, rgba(12, 18, 24, 0.2) 100%);
+  }
+
+  .spring-band-copy {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    max-width: 28rem;
+    padding: 1.5rem 1.5rem 1.4rem;
+  }
+
+  .spring-band-copy .eyebrow {
+    margin: 0;
+  }
+
+  .spring-band-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 6vw, 4.2rem);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 0.86;
+  }
+
+  .spring-band-lead {
+    margin: 0 0 0.55rem;
+    color: rgba(238, 243, 247, 0.88);
+    line-height: 1.45;
+  }
+
+  .spring-band-link:hover {
+    color: var(--paper);
+  }
+
+  .spring-band-link:hover .btn {
+    color: var(--ink);
+  }
+
+  .spring-band-link:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 3px;
   }
 
   .pulse-tease-section {

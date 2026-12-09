@@ -74,6 +74,15 @@ const pageTitle = `Cycling in ${city.name}`;
       }
 
       {
+        city.slug === 'nice' && (
+          <p class="city-callout reveal">
+            <a href="/spring">Spring, Freiburg to Nice</a>
+            <span>Ten days south for a coffee. A few more people. Say you are in.</span>
+          </p>
+        )
+      }
+
+      {
         rides.length > 0 && (
           <div class="city-block reveal">
             <h2 class="city-h2">Rides</h2>
