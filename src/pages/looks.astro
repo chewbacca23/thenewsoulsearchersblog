@@ -57,6 +57,7 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
             <p class="card-num" data-looks="total">—</p>
           </article>
         </div>
+        <p class="looks-since" data-looks-since></p>
       </div>
       <script is:inline>
         (function () {
@@ -376,6 +377,22 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
     text-transform: uppercase;
     text-align: center;
     text-shadow: 0 0 8px rgba(255, 176, 0, 0.55);
+  }
+
+  .looks-since {
+    position: relative;
+    z-index: 2;
+    margin: 0.75rem 0 0;
+    color: var(--crt-dim);
+    font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    text-align: center;
+    text-shadow: 0 0 6px rgba(255, 176, 0, 0.25);
+  }
+
+  .looks-since:empty {
+    display: none;
   }
 
   .looks-board-row {

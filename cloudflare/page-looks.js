@@ -70,6 +70,58 @@ export function emptyLooks() {
   return { total: 0, days: {}, paths: {}, countries: {}, cities: {}, from: {}, recent: [] };
 }
 
+/** ISO timestamp already stored on the counter, if the record has one. */
+const TRACKED_AT_KEYS = ['trackedAt', 'since', 'startedAt', 'started', 'firstAt', 'trackingSince'];
+
+export function storedTrackingStamp(data) {
+  if (!data || typeof data !== 'object') return '';
+  for (const key of TRACKED_AT_KEYS) {
+    const value = data[key];
+    if (typeof value !== 'string' || !value.trim()) continue;
+    const at = new Date(value);
+    if (!Number.isNaN(at.getTime())) return at.toISOString();
+  }
+  return '';
+}
+
+/** Earliest Berlin day that actually has a stored count (YYYY-MM-DD). */
+export function earliestTrackedDay(days) {
+  let earliest = '';
+  for (const [day, count] of Object.entries(days || {})) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    if (!(Number(count) > 0)) continue;
+    if (!earliest || day < earliest) earliest = day;
+  }
+  return earliest;
+}
+
+/**
+ * Plain line for Henrik. A stored timestamp wins; otherwise the first day key.
+ * No date is invented when the counter has neither.
+ */
+export function trackingSinceLine(data) {
+  const stamp = storedTrackingStamp(data);
+  if (stamp) {
+    const formatted = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Berlin',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(stamp));
+    return `Tracking since ${formatted}`;
+  }
+  const day = earliestTrackedDay(data?.days);
+  if (!day) return '';
+  const [year, month, date] = day.split('-').map(Number);
+  const formatted = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(Date.UTC(year, month - 1, date, 12)));
+  return `Tracking since ${formatted}`;
+}
+
 export function sanitizePath(raw) {
   if (typeof raw !== 'string') return '/';
   let path = raw.split('?')[0].split('#')[0].trim();
@@ -103,6 +155,8 @@ export function applyLook(data, path, day, extras = {}) {
     from: { ...(data.from || {}) },
     recent: Array.isArray(data.recent) ? [...data.recent] : [],
   };
+  const trackedAt = storedTrackingStamp(data);
+  if (trackedAt) next.trackedAt = trackedAt;
   next.total += 1;
   next.days[day] = (Number(next.days[day]) || 0) + 1;
   next.paths[path] = (Number(next.paths[path]) || 0) + 1;
@@ -293,6 +347,7 @@ export function summarizeLooks(data, now = new Date()) {
     dayBars,
     weekBars,
     monthBars,
+    since: trackingSinceLine(data),
   };
 }
 
@@ -521,6 +576,7 @@ export function kvLooksStore(kv) {
           cities: parsed.cities && typeof parsed.cities === 'object' ? parsed.cities : {},
           from: parsed.from && typeof parsed.from === 'object' ? parsed.from : {},
           recent: Array.isArray(parsed.recent) ? parsed.recent.slice(-RECENT_LOOKS_LIMIT) : [],
+          ...(storedTrackingStamp(parsed) ? { trackedAt: storedTrackingStamp(parsed) } : {}),
         };
       } catch {
         return emptyLooks();
@@ -835,6 +891,7 @@ export function looksDashboardPage(summary, members = [], shares = []) {
   const sends = listPostcardSends(shares);
   const shareCount = sends.length;
   const shareRows = postcardSharesListHtml(shares);
+  const since = escapeHtml(typeof summary?.since === 'string' ? summary.since : '');
 
   return new Response(
     `<!doctype html>
@@ -865,6 +922,8 @@ export function looksDashboardPage(summary, members = [], shares = []) {
     .looks-bay { display:flex; flex-direction:column; align-items:center; gap:.45rem; min-width:0; overflow:hidden; }
     .looks-bay-label { margin:0; color:var(--crt-dim); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:.6rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; text-align:center; text-shadow:0 0 6px rgba(255,176,0,.25); }
     .card-num { margin:0; max-width:100%; overflow:hidden; color:var(--crt); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:1.25rem; font-weight:700; line-height:1; }
+    .looks-since { position:relative; z-index:2; margin:.75rem 0 0; color:var(--crt-dim); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:.72rem; letter-spacing:.02em; text-align:center; text-shadow:0 0 6px rgba(255,176,0,.25); }
+    .looks-since:empty { display:none; }
     .card-num.is-solari { display:flex; justify-content:center; }
     .solari-row { display:inline-flex; gap:3px; align-items:center; justify-content:center; max-width:100%; }
     .solari-flap { position:relative; flex:0 0 auto; width:22px; height:34px; display:inline-flex; align-items:center; justify-content:center; border-radius:2px; border:1px solid rgba(255,176,0,.18); background:linear-gradient(180deg,#12180c 0%,#0a0e06 48%,#050703 52%,#0c1208 100%); box-shadow:inset 0 1px 0 rgba(255,176,0,.08),inset 0 -1px 0 rgba(0,0,0,.7),0 0 6px rgba(255,176,0,.12); overflow:hidden; perspective:240px; }
@@ -915,6 +974,7 @@ export function looksDashboardPage(summary, members = [], shares = []) {
         <article class="looks-bay"><p class="looks-bay-label">Year</p><p class="card-num" data-looks="year">${year}</p></article>
         <article class="looks-bay"><p class="looks-bay-label">Total</p><p class="card-num" data-looks="total">${total}</p></article>
       </div>
+      <p class="looks-since" data-looks-since>${since}</p>
     </div>
     <h2>Latest opens <span>${Array.isArray(summary?.recent) ? summary.recent.length : 0}</span></h2>
     <p class="note">Each row is one real page open. Newest first — path, city, country, IP, referrer. City is Cloudflare IP geo (~60–80% right; VPN / mobile hubs can miss). Private for you. Open Home in another tab, refresh, and watch a row land.</p>
@@ -1211,12 +1271,14 @@ export function fillLooksInHtml(html, summary, members = [], shares = []) {
   const recentCount = String(recentList.length);
   // Embed JSON so the browser can paint the feed even if an HTML replace misses.
   const recentJson = escapeHtml(JSON.stringify(recentList));
+  const since = escapeHtml(typeof summary?.since === 'string' ? summary.since : '');
   return String(html)
     .replace(/data-looks="today"([^>]*)>[\s\S]*?</, `data-looks="today"$1>${today}<`)
     .replace(/data-looks="week"([^>]*)>[\s\S]*?</, `data-looks="week"$1>${week}<`)
     .replace(/data-looks="month"([^>]*)>[\s\S]*?</, `data-looks="month"$1>${month}<`)
     .replace(/data-looks="year"([^>]*)>[\s\S]*?</, `data-looks="year"$1>${year}<`)
     .replace(/data-looks="total"([^>]*)>[\s\S]*?</, `data-looks="total"$1>${total}<`)
+    .replace(/data-looks-since([^>]*)>[\s\S]*?</, `data-looks-since$1>${since}<`)
     .replace(
       /data-looks-recent-count([^>]*)>[\s\S]*?</,
       `data-looks-recent-count$1>${recentCount}<`,

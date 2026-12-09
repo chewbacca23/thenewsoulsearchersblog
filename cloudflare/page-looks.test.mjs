@@ -31,6 +31,7 @@ import {
   shouldCountDocument,
   shouldRecordPath,
   summarizeLooks,
+  trackingSinceLine,
 } from './page-looks.js';
 
 const LOOKS_SECRET = 'test-looks-secret';
@@ -56,6 +57,7 @@ const SITE_LOOKS = `<html><body>
 <p class="card-num" data-looks="month">—</p>
 <p class="card-num" data-looks="year">—</p>
 <p class="card-num" data-looks="total">—</p>
+<p class="looks-since" data-looks-since></p>
 <ol class="looks-bars" data-looks-days><li class="empty">no days</li></ol>
 <ol class="looks-bars" data-looks-weeks><li class="empty">no weeks</li></ol>
 <ol class="looks-bars" data-looks-months><li class="empty">no months</li></ol>
@@ -150,6 +152,34 @@ describe('summarizeLooks', () => {
     assert.equal(summary.recent[0].path, '/now');
     assert.equal(summary.recent[0].from, 'Google');
     assert.equal(summary.recent[2].path, '/');
+    assert.equal(summary.since, 'Tracking since 31 December 2025');
+  });
+});
+
+describe('trackingSinceLine', () => {
+  it('uses the earliest stored day and ignores later opens', () => {
+    assert.equal(
+      trackingSinceLine({
+        days: { '2026-09-05': 4, '2026-11-02': 9 },
+        recent: [{ t: '2026-12-09T08:00:00.000Z', path: '/' }],
+      }),
+      'Tracking since 5 September 2026',
+    );
+  });
+
+  it('uses a stored timestamp in the Berlin calendar when the counter has one', () => {
+    assert.equal(
+      trackingSinceLine({
+        trackedAt: '2026-09-11T23:30:00.000Z',
+        days: { '2026-09-05': 4 },
+      }),
+      'Tracking since 12 September 2026',
+    );
+  });
+
+  it('stays blank when nothing has been stored', () => {
+    assert.equal(trackingSinceLine({ days: {}, total: 0 }), '');
+    assert.equal(trackingSinceLine({ days: { 'not-a-day': 3, '2026-09-05': 0 } }), '');
   });
 });
 
@@ -604,12 +634,14 @@ describe('fillLooksInHtml', () => {
       ],
       weekBars: [{ label: '1–7 Sep', looks: 5 }],
       monthBars: [{ label: 'Sep 26', looks: 11 }],
+      since: 'Tracking since 5 September 2026',
     });
     assert.match(html, /data-looks="today">2</);
     assert.match(html, /data-looks="week">5</);
     assert.match(html, /data-looks="month">11</);
     assert.match(html, /data-looks="year">8</);
     assert.match(html, /data-looks="total">9</);
+    assert.match(html, /data-looks-since>Tracking since 5 September 2026</);
     assert.match(html, /Home/);
     assert.match(html, /Germany/);
     assert.match(html, /Cologne/);
@@ -639,6 +671,7 @@ describe('looksDashboardPage', () => {
       total: 9,
       years: [{ name: '2026', looks: 8 }],
       pages: [{ path: '/', looks: 4 }],
+      since: 'Tracking since 5 September 2026',
     }).text();
     assert.match(html, />2</);
     assert.match(html, />5</);
@@ -653,6 +686,7 @@ describe('looksDashboardPage', () => {
     assert.match(html, /<h2>Cities<\/h2>/);
     assert.match(html, /data-looks="month"/);
     assert.match(html, /data-looks="today"/);
+    assert.match(html, /data-looks-since>Tracking since 5 September 2026</);
     assert.match(html, /Home/);
     const withFrom = await looksDashboardPage({
       today: 1,
