@@ -83,7 +83,7 @@ const email = publicEmail(saved);
         var adTitle = document.querySelector('.contact .section-title');
         var adLead = document.querySelector('.contact .section-lead');
         var adMessage = form.querySelector('textarea[name="message"]');
-        if (adTitle) adTitle.textContent = 'Ask about advertising';
+        if (adTitle) adTitle.textContent = 'Advertise with us';
         if (adLead) {
           adLead.textContent = '';
           adLead.appendChild(document.createTextNode('Write what you have in mind.'));
@@ -93,7 +93,7 @@ const email = publicEmail(saved);
           );
         }
         if (adMessage && !String(adMessage.value || '').trim()) {
-          adMessage.value = "I'd like to ask about advertising.\n\n";
+          adMessage.value = "I'd like to advertise with you.\n\n";
         }
       }
     } catch (_) {}
