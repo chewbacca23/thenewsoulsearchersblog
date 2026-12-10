@@ -18,7 +18,7 @@ Three of us take the train from Berlin with our bikes, a small miracle of German
 
 From there the plan is simple: ride west, then south, then keep going until France stops. We follow the canals, the Saône to Lyon, and then the Rhône, the nicest cycle path in the country, flat, well signed and almost free of cars. Nobody will have to be a hero. Heroes are for people who don’t want a second croissant.
 
-The pace is a cool 25 km/h on a good day with good legs and good weather. That’s fast enough to feel like proper cyclists and slow enough to still talk, laugh and argue about whose turn it is at the front. The coffee stops count as training. So does lunch. Dinner is recovery, obviously.
+The days are about 100 km, and 120 when the road is kind, all the way down. Fast enough to feel like proper cyclists, and still slow enough to talk, laugh and argue about whose turn it is at the front. The coffee stops count as training. So does lunch. Dinner is recovery, obviously.
 
 Then comes the part we’re really looking forward to: the Rhône delta, with the Mistral at our backs. That’s the wind that blows from the north and pushes you south like a very enthusiastic friend. We know it’s sometimes fierce and unpredictable, and might also blow our hats off, but we’ll take it. Tailwind is just the universe saying “keep going, you fools.”
 
