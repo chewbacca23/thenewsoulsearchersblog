@@ -1,16 +1,46 @@
 ---
 /**
- * Spring ride, drawn to scale.
- * Freiburg → Dijon → Orange → Aix-en-Provence → Fréjus → Nice.
+ * Spring ride, drawn to scale, with every night on the line.
+ * Freiburg → Belfort → Besançon → Dijon → Tournus → Lyon → Valence → Orange
+ * → Aix-en-Provence → Fréjus → Nice.
  */
+import { springStops, springTotalKm } from '../lib/spring-route';
+
+const routePoints = springStops.map((stop) => `${stop.x},${stop.y}`).join(' ');
+const ends = [springStops[0], springStops[springStops.length - 1]];
+const nights = springStops.slice(1, -1);
+
+function labelAt(stop: (typeof springStops)[number]) {
+  const gap = 11;
+  switch (stop.side) {
+    case 'left':
+      return { x: stop.x - gap, y: stop.y - 2, anchor: 'end' };
+    case 'right':
+      return { x: stop.x + gap, y: stop.y - 2, anchor: 'start' };
+    case 'above':
+      return { x: stop.x, y: stop.y - 30, anchor: 'middle' };
+    default:
+      return { x: stop.x, y: stop.y + 24, anchor: 'middle' };
+  }
+}
+
+const labels = springStops.map((stop) => {
+  const at = labelAt(stop);
+  const sub = stop.day === 0 ? 'Start' : `Day ${stop.day} · ${stop.km} km`;
+  const isEnd = stop.day === 0 || stop === springStops[springStops.length - 1];
+  return { stop, ...at, sub, isEnd };
+});
+
+const description = springStops
+  .slice(1)
+  .map((stop) => `day ${stop.day} ${stop.name}, about ${stop.km} km`)
+  .join('; ');
 ---
 
 <figure class="route-map">
   <svg viewBox="0 0 473 736" role="img" aria-labelledby="route-map-title route-map-desc">
-    <title id="route-map-title">Freiburg to Nice</title>
-    <desc id="route-map-desc">
-      The spring ride west from Freiburg to Dijon, south to Orange, across to Aix-en-Provence, then along the coast from Fréjus to Nice.
-    </desc>
+    <title id="route-map-title">Freiburg to Nice, night by night</title>
+    <desc id="route-map-desc">From Freiburg: {description}.</desc>
     <rect width="473" height="736" fill="#1b4552"></rect>
     <path
       fill="#24303a"
@@ -30,7 +60,7 @@
       stroke-width="7"
       stroke-linejoin="round"
       stroke-linecap="round"
-      points="393.6,112.6 190.1,183 173.2,514.1 219.5,577.4 313.3,587.4 351.5,558.6"
+      points={routePoints}
     ></polyline>
     <polyline
       fill="none"
@@ -38,32 +68,46 @@
       stroke-width="2.4"
       stroke-linejoin="round"
       stroke-linecap="round"
-      points="393.6,112.6 190.1,183 173.2,514.1 219.5,577.4 313.3,587.4 351.5,558.6"
+      points={routePoints}
     ></polyline>
 
     <g fill="#eef3f7" stroke="#0c1218" stroke-width="1.6">
-      <circle cx="190.1" cy="183" r="4.6"></circle>
-      <circle cx="173.2" cy="514.1" r="4.6"></circle>
-      <circle cx="219.5" cy="577.4" r="4.6"></circle>
-      <circle cx="313.3" cy="587.4" r="4.6"></circle>
+      {nights.map((stop) => <circle cx={stop.x} cy={stop.y} r="4.4" />)}
     </g>
     <g fill="none" stroke="#f0c27a" stroke-width="1.4">
-      <circle cx="393.6" cy="112.6" r="9"></circle>
-      <circle cx="351.5" cy="558.6" r="9"></circle>
+      {ends.map((stop) => <circle cx={stop.x} cy={stop.y} r="9" />)}
     </g>
     <g fill="#eef3f7" stroke="#0c1218" stroke-width="1.6">
-      <circle cx="393.6" cy="112.6" r="5.4"></circle>
-      <circle cx="351.5" cy="558.6" r="5.4"></circle>
+      {ends.map((stop) => <circle cx={stop.x} cy={stop.y} r="5.4" />)}
     </g>
 
-    <g fill="#eef3f7" font-family="var(--font-display), 'Arial Narrow', sans-serif" font-weight="400">
-      <text x="393.6" y="88" text-anchor="middle" font-size="28">Freiburg</text>
-      <text x="174" y="178" text-anchor="end" font-size="24">Dijon</text>
-      <text x="156" y="510" text-anchor="end" font-size="24">Orange</text>
-      <text x="160" y="548" text-anchor="end" font-size="18">Aix-en-Provence</text>
-      <text x="286" y="652" text-anchor="middle" font-size="24">Fréjus</text>
-      <text x="368" y="552" text-anchor="start" font-size="28">Nice</text>
-    </g>
+    {
+      labels.map(({ stop, x, y, anchor, sub, isEnd }) => (
+        <g text-anchor={anchor}>
+          <text
+            x={x}
+            y={y}
+            fill="#eef3f7"
+            font-family="var(--font-display), 'Arial Narrow', sans-serif"
+            font-size={isEnd ? 26 : stop.name.length > 10 ? 17 : 20}
+          >
+            {stop.name}
+          </text>
+          <text
+            x={x}
+            y={y + 14}
+            fill="#f0c27a"
+            font-family="var(--font-body), 'Arial Narrow', sans-serif"
+            font-size="11"
+            font-weight="700"
+            letter-spacing="0.04em"
+          >
+            {sub}
+          </text>
+        </g>
+      ))
+    }
+
     <text
       x="236"
       y="702"
@@ -75,7 +119,24 @@
       letter-spacing="0.22em"
     >MEDITERRANEAN</text>
   </svg>
-  <figcaption>Freiburg, Dijon, Orange, Aix-en-Provence, Fréjus, Nice. About 100 km a day, up to 120.</figcaption>
+  <figcaption>
+    <p class="route-map-lead">Where each night lands</p>
+    <ol class="route-map-nights">
+      {
+        springStops.slice(1).map((stop) => (
+          <li>
+            <span class="night-day">Day {stop.day}</span>
+            <span class="night-name">{stop.name}</span>
+            <span class="night-km">{stop.km} km</span>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="route-map-total">
+      About {springTotalKm.toLocaleString('en-GB')} km. Most days 100 to 120, the last one short, so
+      the coffee in Nice is still warm.
+    </p>
+  </figcaption>
 </figure>
 
 <style>
@@ -95,10 +156,56 @@
 
   .route-map figcaption {
     margin: 0;
-    padding: 0.75rem 1rem 0.9rem;
+    padding: 0.9rem 1rem 1rem;
     color: rgba(238, 243, 247, 0.72);
     font-size: 0.92rem;
     line-height: 1.4;
     background: #1a242c;
+  }
+
+  .route-map-lead {
+    margin: 0 0 0.5rem;
+    color: var(--amber, #d4a35a);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .route-map-nights {
+    display: grid;
+    gap: 0.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .route-map-nights li {
+    display: grid;
+    grid-template-columns: 3.6rem 1fr auto;
+    gap: 0.6rem;
+    align-items: baseline;
+    padding: 0.28rem 0;
+    border-top: 1px solid rgba(215, 224, 232, 0.07);
+  }
+
+  .night-day {
+    color: rgba(238, 243, 247, 0.5);
+    font-size: 0.78rem;
+  }
+
+  .night-name {
+    color: var(--paper, #eef3f7);
+  }
+
+  .night-km {
+    color: var(--amber-hot, #f0c27a);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .route-map-total {
+    margin: 0.65rem 0 0;
+    color: rgba(238, 243, 247, 0.62);
+    font-size: 0.86rem;
   }
 </style>
