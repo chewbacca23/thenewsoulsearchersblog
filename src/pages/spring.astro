@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SpringRouteMap from '../components/SpringRouteMap.astro';
 import saved from '../content/settings/site.json';
 import { publicEmail } from '../lib/site-settings';
 
@@ -13,23 +14,23 @@ const beats = [
   },
   {
     where: 'West',
-    title: 'The canals',
-    text: 'Then we ride west. Quiet water, a path, a bakery when the legs ask. Nobody has to be a hero on day one. Heroes are for people who do not want a second croissant.',
+    title: 'Dijon',
+    text: 'Across into Burgundy. Quiet roads, a bakery when the legs ask. Nobody has to be a hero on the first days. Heroes are for people who do not want a second croissant.',
   },
   {
     where: 'South',
-    title: 'The Saône',
-    text: 'The river takes us down toward Lyon. The pace on a good day is about 25 km/h. Fast enough to feel like cyclists. Slow enough to still talk, laugh, and argue about whose turn it is at the front.',
+    title: 'Orange',
+    text: 'Down the Saône and the Rhône, the long flat road. About 25 km/h on a good day, still talking. Coffee counts as training. Lunch counts. Dinner is recovery, obviously.',
   },
   {
-    where: 'The path',
-    title: 'The Rhône',
-    text: 'Flat, well signed, almost free of cars. The nicest cycle path in the country. Coffee counts as training. Lunch counts. Dinner is recovery, obviously.',
+    where: 'Across',
+    title: 'Aix-en-Provence',
+    text: 'The river is behind us and the light changes. The Mistral can still be at your back. Sometimes it takes a hat. Tailwind is the universe saying keep going.',
   },
   {
-    where: 'The wind',
-    title: 'The delta',
-    text: 'The Mistral blows from the north and pushes you south like a very enthusiastic friend. Sometimes it takes a hat. Tailwind is the universe saying keep going.',
+    where: 'The coast',
+    title: 'Fréjus',
+    text: 'Then the sea. The last bit finds the water here and stays with it, all the way into Nice.',
   },
   {
     where: 'Day ten',
@@ -62,8 +63,8 @@ const beats = [
         <span class="to">to Nice</span>
       </h1>
       <p class="opener-lead">
-        Ten days south, just to drink a coffee by the sea. Canals, the Saône, the Rhône,
-        the Mistral at our backs. Then four days of nothing. There is room for a few more.
+        Ten days south, just to drink a coffee by the sea. West to Dijon, down to Orange,
+        across to Aix, then the coast. There is room for a few more.
       </p>
       <div class="opener-actions">
         <a class="btn btn-primary spring-cta" href="#come">I’m in</a>
@@ -97,6 +98,9 @@ const beats = [
       </div>
 
       <div class="days">
+        <div class="days-layout">
+          <SpringRouteMap />
+          <div>
         <div class="days-head">
           <p class="eyebrow">The days</p>
           <h2>How the road goes</h2>
@@ -114,6 +118,8 @@ const beats = [
             ))
           }
         </ol>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -507,6 +513,13 @@ const beats = [
     margin-bottom: 0;
   }
 
+  .days-layout {
+    display: grid;
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    gap: 1.5rem 2.5rem;
+    align-items: start;
+  }
+
   .days-head {
     margin-bottom: 0.5rem;
   }
@@ -738,6 +751,7 @@ const beats = [
       grid-template-columns: 1fr 1fr;
     }
 
+    .days-layout,
     .beat,
     .rest,
     .come-grid {

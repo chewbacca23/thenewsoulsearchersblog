@@ -1,0 +1,104 @@
+---
+/**
+ * Spring ride, drawn to scale.
+ * Freiburg → Dijon → Orange → Aix-en-Provence → Fréjus → Nice.
+ */
+---
+
+<figure class="route-map">
+  <svg viewBox="0 0 473 736" role="img" aria-labelledby="route-map-title route-map-desc">
+    <title id="route-map-title">Freiburg to Nice</title>
+    <desc id="route-map-desc">
+      The spring ride west from Freiburg to Dijon, south to Orange, across to Aix-en-Provence, then along the coast from Fréjus to Nice.
+    </desc>
+    <rect width="473" height="736" fill="#1b4552"></rect>
+    <path
+      fill="#24303a"
+      d="M0 592 L121.6 580.5 L147.1 588.8 L172.5 595 L198 601.3 L213.9 606.5 L227 613.8 L254.7 620 L274.3 624.2 L292.4 613.8 L306.3 604.4 L314.3 588.8 L328.1 578.4 L335.3 575.3 L344.1 568 L352.1 559.7 L363 555.5 L368.8 551.4 L473 528 L473 0 L0 0 Z"
+    ></path>
+    <polyline
+      fill="none"
+      stroke="rgba(238,243,247,0.42)"
+      stroke-width="1.25"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+      points="0,592 121.6,580.5 147.1,588.8 172.5,595 198,601.3 213.9,606.5 227,613.8 254.7,620 274.3,624.2 292.4,613.8 306.3,604.4 314.3,588.8 328.1,578.4 335.3,575.3 344.1,568 352.1,559.7 363,555.5 368.8,551.4 473,528"
+    ></polyline>
+    <polyline
+      fill="none"
+      stroke="rgba(240,194,122,0.28)"
+      stroke-width="7"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+      points="393.6,112.6 190.1,183 173.2,514.1 219.5,577.4 313.3,587.4 351.5,558.6"
+    ></polyline>
+    <polyline
+      fill="none"
+      stroke="#f0c27a"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+      points="393.6,112.6 190.1,183 173.2,514.1 219.5,577.4 313.3,587.4 351.5,558.6"
+    ></polyline>
+
+    <g fill="#eef3f7" stroke="#0c1218" stroke-width="1.6">
+      <circle cx="190.1" cy="183" r="4.6"></circle>
+      <circle cx="173.2" cy="514.1" r="4.6"></circle>
+      <circle cx="219.5" cy="577.4" r="4.6"></circle>
+      <circle cx="313.3" cy="587.4" r="4.6"></circle>
+    </g>
+    <g fill="none" stroke="#f0c27a" stroke-width="1.4">
+      <circle cx="393.6" cy="112.6" r="9"></circle>
+      <circle cx="351.5" cy="558.6" r="9"></circle>
+    </g>
+    <g fill="#eef3f7" stroke="#0c1218" stroke-width="1.6">
+      <circle cx="393.6" cy="112.6" r="5.4"></circle>
+      <circle cx="351.5" cy="558.6" r="5.4"></circle>
+    </g>
+
+    <g fill="#eef3f7" font-family="var(--font-display), 'Arial Narrow', sans-serif" font-weight="400">
+      <text x="393.6" y="88" text-anchor="middle" font-size="28">Freiburg</text>
+      <text x="174" y="178" text-anchor="end" font-size="24">Dijon</text>
+      <text x="156" y="510" text-anchor="end" font-size="24">Orange</text>
+      <text x="160" y="548" text-anchor="end" font-size="18">Aix-en-Provence</text>
+      <text x="286" y="652" text-anchor="middle" font-size="24">Fréjus</text>
+      <text x="368" y="552" text-anchor="start" font-size="28">Nice</text>
+    </g>
+    <text
+      x="236"
+      y="702"
+      text-anchor="middle"
+      fill="rgba(238,243,247,0.55)"
+      font-family="var(--font-body), 'Arial Narrow', sans-serif"
+      font-size="11"
+      font-weight="700"
+      letter-spacing="0.22em"
+    >MEDITERRANEAN</text>
+  </svg>
+  <figcaption>Freiburg, Dijon, Orange, Aix-en-Provence, Fréjus, Nice.</figcaption>
+</figure>
+
+<style>
+  .route-map {
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid rgba(215, 224, 232, 0.12);
+    border-radius: 1.15rem;
+    background: #1b4552;
+  }
+
+  .route-map svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .route-map figcaption {
+    margin: 0;
+    padding: 0.75rem 1rem 0.9rem;
+    color: rgba(238, 243, 247, 0.72);
+    font-size: 0.92rem;
+    line-height: 1.4;
+    background: #1a242c;
+  }
+</style>
