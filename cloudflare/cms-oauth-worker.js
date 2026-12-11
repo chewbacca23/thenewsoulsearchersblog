@@ -41,6 +41,7 @@ import {
 } from './contact-mail.js';
 import { handleRemarksRequest } from './kind-remarks.js';
 import { handleMembersRequest } from './member-mail.js';
+import { handleSpringRequest } from './spring-riders.js';
 import { handlePostcardSharesRequest } from './postcard-shares.js';
 import { handleStoodPlacesRequest } from './stood-places.js';
 import { handleWeekStandRequest } from './week-stand.js';
@@ -594,6 +595,9 @@ export default {
 
       const members = await handleMembersRequest(request, env);
       if (members) return members;
+
+      const spring = await handleSpringRequest(request, env);
+      if (spring) return spring;
 
       const postcardShares = await handlePostcardSharesRequest(request, env);
       if (postcardShares) return postcardShares;

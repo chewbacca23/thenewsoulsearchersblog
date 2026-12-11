@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MemberDelete from '../components/MemberDelete.astro';
+import SpringRoster from '../components/SpringRoster.astro';
 ---
 
 <BaseLayout
@@ -22,6 +23,8 @@ import MemberDelete from '../components/MemberDelete.astro';
       <ol class="pages" data-members-list>
         <li class="empty">No free members yet. When someone joins, they show here.</li>
       </ol>
+
+      <SpringRoster />
 
       <p class="note">
         <a href="/looks">Looks</a>

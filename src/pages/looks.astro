@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MemberDelete from '../components/MemberDelete.astro';
+import SpringRoster from '../components/SpringRoster.astro';
 import { newestFirst } from '../lib/newest';
 
 const postcardWall = newestFirst(
@@ -319,6 +320,8 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
       <ol class="pages" data-members-list>
         <li class="empty">No free members yet. When someone joins, they show here.</li>
       </ol>
+
+      <SpringRoster />
 
       <h2 class="pages-title">
         Postcards sent <span data-postcard-shares-count>—</span>

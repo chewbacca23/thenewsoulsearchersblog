@@ -1,0 +1,179 @@
+---
+/**
+ * Private spring-ride sign-in list. The API hides names without the looks cookie.
+ */
+---
+
+<section class="spring-roster" data-spring-roster hidden>
+  <h2 class="pages-title">
+    Spring ride <span data-spring-count>—</span>
+  </h2>
+  <p class="note">
+    Private for you. People who signed in and said they are coming, Freiburg to Nice. Names stay
+    off the public page.
+  </p>
+  <ol class="pages" data-spring-list>
+    <li class="empty">No one has signed in yet.</li>
+  </ol>
+</section>
+
+<script is:inline>
+  (function () {
+    var root = document.querySelector('[data-spring-roster]');
+    if (!root || root.getAttribute('data-spring-bound') === 'yes') return;
+    root.setAttribute('data-spring-bound', 'yes');
+
+    function paint(data) {
+      if (!data || !data.private) return;
+      root.hidden = false;
+      var count = root.querySelector('[data-spring-count]');
+      if (count) count.textContent = String(data.count || 0);
+      var list = root.querySelector('[data-spring-list]');
+      if (!list) return;
+      var riders = Array.isArray(data.riders) ? data.riders : [];
+      if (!riders.length) {
+        list.innerHTML = '<li class="empty">No one has signed in yet.</li>';
+        return;
+      }
+      list.innerHTML = riders
+        .map(function (row) {
+          var name = String(row.name || '').trim();
+          var email = String(row.email || '').trim();
+          var from = String(row.from || '').trim();
+          var note = String(row.note || '').trim();
+          var id = String(row.id || '');
+          var when = '';
+          if (row.at) {
+            var date = new Date(row.at);
+            if (!isNaN(date.getTime())) {
+              when = date.toLocaleDateString('en-GB', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                timeZone: 'Europe/Berlin',
+              });
+            }
+          }
+          function esc(value) {
+            return String(value)
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;');
+          }
+          var who = name ? esc(name) + ' · ' : '';
+          var mail = email
+            ? '<a href="mailto:' + esc(email) + '">' + esc(email) + '</a>'
+            : '';
+          var bits = [from, when].filter(Boolean).join(' · ');
+          var extra = note ? '<span class="spring-roster-note">' + esc(note) + '</span>' : '';
+          return (
+            '<li class="member-row" data-spring-id="' +
+            esc(id) +
+            '">' +
+            '<div class="member-who">' +
+            who +
+            mail +
+            (bits ? '<span class="spring-roster-meta">' + esc(bits) + '</span>' : '') +
+            extra +
+            '</div>' +
+            '<button type="button" class="member-delete" data-spring-remove="' +
+            esc(id) +
+            '" aria-label="Remove ' +
+            esc(name || email || 'rider') +
+            '">×</button>' +
+            '</li>'
+          );
+        })
+        .join('');
+    }
+
+    fetch('/api/spring', { credentials: 'same-origin', headers: { accept: 'application/json' } })
+      .then(function (res) {
+        return res.json();
+      })
+      .then(paint)
+      .catch(function () {});
+
+    root.addEventListener('click', function (event) {
+      var btn = event.target && event.target.closest && event.target.closest('[data-spring-remove]');
+      if (!btn) return;
+      event.preventDefault();
+      var id = btn.getAttribute('data-spring-remove') || '';
+      if (!id || !window.confirm('Take this name off the spring ride?')) return;
+      btn.disabled = true;
+      fetch('/api/spring', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: id }),
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            return { res: res, data: data };
+          });
+        })
+        .then(function (pack) {
+          if (!pack.res.ok || !pack.data || !pack.data.ok) {
+            window.alert((pack.data && pack.data.error) || 'Could not remove just now.');
+            btn.disabled = false;
+            return;
+          }
+          var row = btn.closest('li');
+          if (row && row.parentNode) row.parentNode.removeChild(row);
+          var count = root.querySelector('[data-spring-count]');
+          if (count && typeof pack.data.count === 'number') count.textContent = String(pack.data.count);
+          var list = root.querySelector('[data-spring-list]');
+          if (list && !list.querySelector('li')) {
+            list.innerHTML = '<li class="empty">No one has signed in yet.</li>';
+          }
+        })
+        .catch(function () {
+          window.alert('Could not reach the ride list just now.');
+          btn.disabled = false;
+        });
+    });
+  })();
+</script>
+
+<style is:global>
+  .spring-roster[hidden] {
+    display: none !important;
+  }
+
+  .members .spring-roster {
+    margin-top: 2.5rem;
+  }
+
+  .members .spring-roster h2 {
+    margin: 0 0 0.45rem;
+    font-size: 1.7rem;
+    font-weight: 300;
+  }
+
+  .members .spring-roster .pages {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid rgba(215, 224, 232, 0.1);
+    border-radius: 1rem;
+    overflow: hidden;
+  }
+
+  .members .spring-roster .pages li {
+    padding: 0.9rem 1.15rem;
+    border-top: 1px solid rgba(215, 224, 232, 0.08);
+  }
+
+  .members .spring-roster .pages li:first-child {
+    border-top: 0;
+  }
+
+  .spring-roster-meta,
+  .spring-roster-note {
+    display: block;
+    margin-top: 0.2rem;
+    color: rgba(215, 224, 232, 0.62);
+    font-size: 0.92rem;
+  }
+</style>

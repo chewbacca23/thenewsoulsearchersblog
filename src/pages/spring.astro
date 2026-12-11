@@ -67,7 +67,7 @@ const beats = [
         down to Orange, across to Aix, then the coast. There is room for a few more.
       </p>
       <div class="opener-actions">
-        <a class="btn btn-primary spring-cta" href="#come">I’m in</a>
+        <a class="btn btn-primary spring-cta" href="#come">Sign in</a>
         <a class="btn btn-ghost spring-cta" href="/stories/freiburg-to-nice">Read the ride</a>
       </div>
     </div>
@@ -163,41 +163,42 @@ const beats = [
     </div>
   </section>
 
-  <section class="section come" id="come" aria-label="Say you are in">
+  <section class="section come" id="come" aria-label="Sign in for the ride">
     <div class="site-shell come-grid">
       <div>
-        <p class="eyebrow">A hand up</p>
-        <h2>If this is your week, say so</h2>
+        <p class="eyebrow">Sign in</p>
+        <h2>If you are coming, put your name down</h2>
         <p class="come-lead">
-          Leave your name. Henrik writes back. A note here is not a booking. It means you want
-          the saddle and the sea, and we should save you a place in the conversation.
+          The ride is for people who mean it. Sign in with your name and say you are coming
+          with us. Henrik writes back. A maybe can still write by email.
         </p>
         <p class="come-quiet">
-          Berlin on the train, Cologne, Freiburg, or you meet us further south. If you are not
-          sure yet, say that too.
+          Berlin on the train, Cologne, Freiburg, or you meet us further south. Your name stays
+          off this page. It sits on the list we ride with.
         </p>
+        <p class="come-count" data-spring-public-count hidden></p>
       </div>
 
       <div>
         <div id="spring-success" class="success" hidden>
-          <h3>Got it</h3>
+          <h3>You are signed in</h3>
           <p>
-            Your note is on its way to Henrik. He can reply straight to the address you left.
+            Your name is on the ride. Henrik can reply straight to the address you left.
           </p>
         </div>
 
         <div id="spring-stopped" class="success success--soft" hidden>
           <h3>Not delivered yet</h3>
           <p>
-            The site could not hand the note over. Write
+            The site could not save the sign-in. Write
             <a href={`mailto:${email}?subject=${encodeURIComponent('Spring 2027 — Freiburg to Nice')}`}>{email}</a>
-            and say you want the spring ride.
+            and say you are coming on the spring ride.
           </p>
         </div>
 
         <p id="spring-error" class="error" hidden></p>
 
-        <form id="spring-form" class="form" method="post" action="/api/contact">
+        <form id="spring-form" class="form" method="post" action="/api/spring">
           <label>
             <span>Name</span>
             <input type="text" name="name" required autocomplete="name" maxlength="120" />
@@ -226,11 +227,15 @@ const beats = [
               placeholder="The second croissant is non-negotiable."
             ></textarea>
           </label>
+          <label class="confirm">
+            <input type="checkbox" name="coming" value="yes" required />
+            <span>I am coming on this ride.</span>
+          </label>
           <label class="hp" aria-hidden="true">
             <span>Company</span>
             <input type="text" name="company" tabindex="-1" autocomplete="off" />
           </label>
-          <button class="btn btn-primary spring-cta" type="submit">I’m in</button>
+          <button class="btn btn-primary spring-cta" type="submit">Sign me in</button>
         </form>
 
         <p class="alt">
@@ -272,7 +277,7 @@ const beats = [
       var fields = form.querySelectorAll('input, textarea, select, button');
       for (var i = 0; i < fields.length; i++) fields[i].disabled = busy || locked;
       if (!button) return;
-      button.textContent = busy ? 'Sending…' : 'I’m in';
+      button.textContent = busy ? 'Signing in…' : 'Sign me in';
     }
 
     function showSent() {
@@ -309,19 +314,6 @@ const beats = [
       });
     }
 
-    function buildMessage(data) {
-      var from = String(data.get('from') || '').trim();
-      var note = String(data.get('note') || '').trim();
-      var lines = [
-        'Spring 2027 — Freiburg to Nice',
-        '',
-        'I want in on the spring ride south.',
-        'I would start from: ' + (from || 'not said'),
-      ];
-      if (note) lines.push('', note);
-      return lines.join('\n');
-    }
-
     async function sendNote(fields) {
       if (sending || locked) return;
       if (attempts >= MAX_ATTEMPTS) {
@@ -337,7 +329,7 @@ const beats = [
 
       try {
         var res = await fetchWithTimeout(
-          '/api/contact',
+          '/api/spring',
           {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -378,13 +370,35 @@ const beats = [
       event.stopPropagation();
       if (sending || locked) return;
       var data = new FormData(form);
+      if (!data.get('coming')) {
+        showError('Sign in only counts if you are coming with us.');
+        return;
+      }
       sendNote({
         name: String(data.get('name') || '').trim(),
         email: String(data.get('email') || '').trim(),
-        message: buildMessage(data),
+        from: String(data.get('from') || '').trim(),
+        note: String(data.get('note') || '').trim(),
+        coming: true,
         company: String(data.get('company') || '').trim(),
       });
     });
+
+    var countLine = document.querySelector('[data-spring-public-count]');
+    if (countLine) {
+      fetch('/api/spring', { headers: { accept: 'application/json' } })
+        .then(function (res) {
+          return res.json();
+        })
+        .then(function (data) {
+          var n = data && typeof data.count === 'number' ? data.count : 0;
+          if (!n) return;
+          countLine.hidden = false;
+          countLine.textContent =
+            n === 1 ? '1 rider has signed in.' : n + ' riders have signed in.';
+        })
+        .catch(function () {});
+    }
   })();
 </script>
 
@@ -628,9 +642,37 @@ const beats = [
     color: rgba(215, 224, 232, 0.84);
   }
 
-  .come-quiet {
+  .come-quiet,
+  .come-count {
     max-width: 32rem;
     color: rgba(215, 224, 232, 0.62);
+  }
+
+  .come-count {
+    color: var(--amber-hot, #f0c27a);
+    font-weight: 600;
+  }
+
+  label.confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+  }
+
+  label.confirm input {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.15rem;
+    accent-color: var(--amber, #d4a35a);
+  }
+
+  label.confirm span {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--paper);
   }
 
   .form {
