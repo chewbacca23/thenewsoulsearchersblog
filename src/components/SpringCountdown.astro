@@ -12,17 +12,29 @@ const { size = 'hero' } = Astro.props;
   class:list={['spring-count', size === 'compact' && 'is-compact']}
   data-spring-countdown
   data-until={SPRING_DEPARTURE_ISO}
-  aria-label={`Countdown to Freiburg, ${SPRING_DEPARTURE_LABEL}`}
 >
   <p class="spring-count-kicker">Until Freiburg</p>
   {
     size === 'hero' ? <p class="spring-count-when">{SPRING_DEPARTURE_LABEL}</p> : null
   }
+  <p class="spring-count-live" data-spring-live>Countdown to Freiburg</p>
   <ol class="spring-count-grid">
-    <li><strong data-spring-unit="days">—</strong><span>days</span></li>
-    <li><strong data-spring-unit="hours">—</strong><span>hours</span></li>
-    <li><strong data-spring-unit="minutes">—</strong><span>min</span></li>
-    <li><strong data-spring-unit="seconds">—</strong><span>sec</span></li>
+    <li>
+      <span class="flap-row" data-spring-flaps="days" data-pad="3"></span>
+      <span class="flap-label">days</span>
+    </li>
+    <li>
+      <span class="flap-row" data-spring-flaps="hours" data-pad="2"></span>
+      <span class="flap-label">hours</span>
+    </li>
+    <li>
+      <span class="flap-row" data-spring-flaps="minutes" data-pad="2"></span>
+      <span class="flap-label">min</span>
+    </li>
+    <li>
+      <span class="flap-row" data-spring-flaps="seconds" data-pad="2"></span>
+      <span class="flap-label">sec</span>
+    </li>
   </ol>
   <p class="spring-count-riding" hidden>We are on the road.</p>
 </div>
@@ -32,6 +44,104 @@ const { size = 'hero' } = Astro.props;
     if (window.__springCountdown) return;
     window.__springCountdown = true;
 
+    var reduce =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function glyph() {
+      var span = document.createElement('span');
+      span.className = 'flap-glyph';
+      return span;
+    }
+
+    function makeDigit() {
+      var digit = document.createElement('span');
+      digit.className = 'flap-digit';
+      digit.setAttribute('aria-hidden', 'true');
+
+      var top = document.createElement('span');
+      top.className = 'flap-half flap-top';
+      top.appendChild(glyph());
+
+      var bot = document.createElement('span');
+      bot.className = 'flap-half flap-bot';
+      bot.appendChild(glyph());
+
+      var fall = document.createElement('span');
+      fall.className = 'flap-fall';
+      fall.hidden = true;
+      fall.appendChild(glyph());
+
+      var rise = document.createElement('span');
+      rise.className = 'flap-rise';
+      rise.hidden = true;
+      rise.appendChild(glyph());
+
+      digit.appendChild(top);
+      digit.appendChild(bot);
+      digit.appendChild(fall);
+      digit.appendChild(rise);
+      return digit;
+    }
+
+    function setGlyph(root, selector, value) {
+      var node = root.querySelector(selector);
+      if (node) node.textContent = value;
+    }
+
+    function paintStatic(digit, value) {
+      setGlyph(digit, '.flap-top .flap-glyph', value);
+      setGlyph(digit, '.flap-bot .flap-glyph', value);
+      digit.setAttribute('data-n', value);
+    }
+
+    function setDigit(digit, value) {
+      var current = digit.getAttribute('data-n');
+      if (current === value) return;
+      if (current == null || reduce || digit.getAttribute('data-folding') === 'yes') {
+        paintStatic(digit, value);
+        return;
+      }
+
+      var fall = digit.querySelector('.flap-fall');
+      var rise = digit.querySelector('.flap-rise');
+      setGlyph(digit, '.flap-fall .flap-glyph', current);
+      setGlyph(digit, '.flap-rise .flap-glyph', value);
+      setGlyph(digit, '.flap-top .flap-glyph', value);
+      digit.setAttribute('data-folding', 'yes');
+      fall.hidden = false;
+      rise.hidden = false;
+      fall.classList.remove('is-go');
+      rise.classList.remove('is-go');
+      void fall.offsetWidth;
+      fall.classList.add('is-go');
+      rise.classList.add('is-go');
+
+      var settled = false;
+      function finish() {
+        if (settled) return;
+        settled = true;
+        rise.removeEventListener('animationend', finish);
+        setGlyph(digit, '.flap-bot .flap-glyph', value);
+        fall.classList.remove('is-go');
+        rise.classList.remove('is-go');
+        fall.hidden = true;
+        rise.hidden = true;
+        digit.setAttribute('data-n', value);
+        digit.removeAttribute('data-folding');
+      }
+      rise.addEventListener('animationend', finish);
+      setTimeout(finish, 800);
+    }
+
+    function paintGroup(row, value) {
+      var pad = Number(row.getAttribute('data-pad')) || 2;
+      var text = String(value);
+      while (text.length < pad) text = '0' + text;
+      while (row.children.length < text.length) row.appendChild(makeDigit());
+      while (row.children.length > text.length) row.removeChild(row.lastChild);
+      for (var i = 0; i < text.length; i++) setDigit(row.children[i], text.charAt(i));
+    }
+
     function paint() {
       var nodes = document.querySelectorAll('[data-spring-countdown]');
       var now = Date.now();
@@ -40,11 +150,13 @@ const { size = 'hero' } = Astro.props;
         var until = Date.parse(node.getAttribute('data-until') || '');
         var riding = node.querySelector('.spring-count-riding');
         var grid = node.querySelector('.spring-count-grid');
+        var live = node.querySelector('[data-spring-live]');
         if (!until || Number.isNaN(until)) continue;
         var left = until - now;
         if (left <= 0) {
           if (grid) grid.hidden = true;
           if (riding) riding.hidden = false;
+          if (live) live.textContent = 'We are on the road.';
           continue;
         }
         var total = Math.floor(left / 1000);
@@ -54,10 +166,21 @@ const { size = 'hero' } = Astro.props;
           minutes: Math.floor((total % 3600) / 60),
           seconds: total % 60,
         };
-        var units = node.querySelectorAll('[data-spring-unit]');
-        for (var u = 0; u < units.length; u++) {
-          var key = units[u].getAttribute('data-spring-unit');
-          if (key && parts[key] != null) units[u].textContent = String(parts[key]);
+        if (live) {
+          live.textContent =
+            parts.days +
+            ' days, ' +
+            parts.hours +
+            ' hours, ' +
+            parts.minutes +
+            ' minutes, ' +
+            parts.seconds +
+            ' seconds until Freiburg';
+        }
+        var rows = node.querySelectorAll('[data-spring-flaps]');
+        for (var r = 0; r < rows.length; r++) {
+          var key = rows[r].getAttribute('data-spring-flaps');
+          if (key && parts[key] != null) paintGroup(rows[r], parts[key]);
         }
       }
     }
@@ -67,9 +190,9 @@ const { size = 'hero' } = Astro.props;
   })();
 </script>
 
-<style>
+<style is:global>
   .spring-count {
-    margin: 0 0 1.35rem;
+    margin: 0;
   }
 
   .spring-count-kicker,
@@ -91,33 +214,163 @@ const { size = 'hero' } = Astro.props;
     color: rgba(238, 243, 247, 0.78);
   }
 
+  .spring-count-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
   .spring-count-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.85rem 1.15rem;
-    margin: 0.75rem 0 0;
+    gap: 0.7rem 0.95rem;
+    margin: 0.65rem 0 0;
     padding: 0;
     list-style: none;
   }
 
-  .spring-count-grid li {
-    min-width: 3.6rem;
+  .flap-row {
+    display: flex;
+    gap: 0.18rem;
   }
 
-  .spring-count-grid strong {
+  .flap-digit {
+    --flap: 2.15rem;
+    position: relative;
     display: block;
-    font-family: var(--font-display);
-    font-size: clamp(2.4rem, 6vw, 3.5rem);
-    font-weight: 300;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0;
-    line-height: 0.9;
-    color: var(--paper, #eef3f7);
+    width: var(--flap);
+    height: calc(var(--flap) * 2);
+    perspective: 280px;
   }
 
-  .spring-count-grid span {
+  .flap-half {
+    background: #1c1814;
+  }
+
+  .flap-half {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    overflow: hidden;
+  }
+
+  .flap-top {
+    top: 0;
+    border-radius: 0.16rem 0.16rem 0 0;
+    background: linear-gradient(180deg, #2c261f 0%, #1a1612 100%);
+  }
+
+  .flap-bot {
+    bottom: 0;
+    border-radius: 0 0 0.16rem 0.16rem;
+    background: linear-gradient(180deg, #14110e 0%, #0c0a08 100%);
+  }
+
+  .flap-digit::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    z-index: 4;
+    height: 2px;
+    margin-top: -1px;
+    background: rgba(0, 0, 0, 0.88);
+    pointer-events: none;
+  }
+
+  .flap-glyph {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 200%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
+    font-size: calc(var(--flap) * 1.55);
+    font-weight: 700;
+    line-height: 1;
+    color: #f4efe4;
+    text-shadow: 0 0 8px rgba(240, 194, 122, 0.28);
+  }
+
+  .flap-top .flap-glyph,
+  .flap-fall .flap-glyph {
+    top: 0;
+  }
+
+  .flap-bot .flap-glyph,
+  .flap-rise .flap-glyph {
+    bottom: 0;
+  }
+
+  .flap-fall,
+  .flap-rise {
+    position: absolute;
+    left: 0;
+    z-index: 3;
+    width: 100%;
+    height: 50%;
+    overflow: hidden;
+  }
+
+  .flap-fall[hidden],
+  .flap-rise[hidden] {
+    display: none !important;
+  }
+
+  .flap-fall {
+    top: 0;
+    transform-origin: center bottom;
+    background: linear-gradient(180deg, #2c261f 0%, #1a1612 100%);
+    border-radius: 0.16rem 0.16rem 0 0;
+  }
+
+  .flap-rise {
+    bottom: 0;
+    transform: rotateX(90deg);
+    transform-origin: center top;
+    background: linear-gradient(180deg, #14110e 0%, #0c0a08 100%);
+    border-radius: 0 0 0.16rem 0.16rem;
+  }
+
+  .flap-fall.is-go {
+    animation: flap-fall 0.28s ease-in forwards;
+  }
+
+  .flap-rise.is-go {
+    animation: flap-rise 0.28s ease-out 0.28s forwards;
+  }
+
+  @keyframes flap-fall {
+    from {
+      transform: rotateX(0deg);
+    }
+    to {
+      transform: rotateX(-90deg);
+    }
+  }
+
+  @keyframes flap-rise {
+    from {
+      transform: rotateX(90deg);
+    }
+    to {
+      transform: rotateX(0deg);
+    }
+  }
+
+  .flap-label {
     display: block;
-    margin-top: 0.28rem;
+    margin-top: 0.32rem;
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -136,20 +389,38 @@ const { size = 'hero' } = Astro.props;
     display: none !important;
   }
 
-  .is-compact {
-    margin: 0.15rem 0 0.7rem;
+  @media (max-width: 800px) {
+    .spring-count:not(.is-compact) .flap-digit {
+      --flap: 1.45rem;
+    }
+
+    .spring-count:not(.is-compact) .spring-count-grid {
+      gap: 0.45rem 0.7rem;
+    }
+  }
+
+  .is-compact .flap-digit {
+    --flap: 1.05rem;
   }
 
   .is-compact .spring-count-grid {
-    gap: 0.55rem 0.75rem;
+    gap: 0.45rem 0.6rem;
     margin-top: 0.35rem;
   }
 
-  .is-compact .spring-count-grid li {
-    min-width: 2.6rem;
+  .is-compact .flap-label {
+    margin-top: 0.2rem;
+    font-size: 0.58rem;
   }
 
-  .is-compact .spring-count-grid strong {
-    font-size: 1.45rem;
+  .is-compact {
+    margin: 0.15rem 0 0.55rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flap-fall.is-go,
+    .flap-rise.is-go {
+      animation: none;
+    }
   }
 </style>

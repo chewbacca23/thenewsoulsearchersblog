@@ -59,15 +59,17 @@ const beats = [
     <div class="opener-scrim" aria-hidden="true"></div>
     <div class="site-shell opener-copy">
       <p class="eyebrow">Spring 2027</p>
-      <h1>
-        <span>Freiburg</span>
-        <span class="to">to Nice</span>
-      </h1>
+      <div class="opener-head">
+        <h1>
+          <span>Freiburg</span>
+          <span class="to">to Nice</span>
+        </h1>
+        <SpringCountdown />
+      </div>
       <p class="opener-lead">
         Ten days south, about 100 km a day, and 120 when the road is kind. West to Dijon,
         down to Orange, across to Aix, then the coast. There is room for a few more.
       </p>
-      <SpringCountdown />
       <div class="opener-actions">
         <a class="btn btn-primary spring-cta" href="#come">Sign in</a>
         <a class="btn btn-ghost spring-cta" href="/stories/freiburg-to-nice">Read the ride</a>
@@ -437,12 +439,20 @@ const beats = [
     position: relative;
     z-index: 1;
     padding: 4.5rem 0 3.25rem;
-    max-width: 46rem;
+    max-width: none;
+  }
+
+  .opener-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem 2.25rem;
+    margin: 0 0 1rem;
   }
 
   .opener h1 {
-    margin: 0 0 0.85rem;
-    font-size: clamp(4.4rem, 13vw, 8.4rem);
+    margin: 0;
+    font-size: clamp(4.4rem, 11vw, 7.6rem);
     font-weight: 300;
     letter-spacing: 0;
     line-height: 0.82;
@@ -814,6 +824,11 @@ const beats = [
 
     .opener-copy {
       padding-top: 6rem;
+    }
+
+    .opener-head {
+      flex-direction: column;
+      align-items: flex-start;
     }
   }
 
