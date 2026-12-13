@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SpringCountdown from '../components/SpringCountdown.astro';
 import SpringRouteMap from '../components/SpringRouteMap.astro';
 import saved from '../content/settings/site.json';
 import { publicEmail } from '../lib/site-settings';
@@ -66,6 +67,7 @@ const beats = [
         Ten days south, about 100 km a day, and 120 when the road is kind. West to Dijon,
         down to Orange, across to Aix, then the coast. There is room for a few more.
       </p>
+      <SpringCountdown />
       <div class="opener-actions">
         <a class="btn btn-primary spring-cta" href="#come">Sign in</a>
         <a class="btn btn-ghost spring-cta" href="/stories/freiburg-to-nice">Read the ride</a>
@@ -156,8 +158,9 @@ const beats = [
         </li>
         <li>
           <strong>Not August.</strong>
-          Spring, while Nice is still a place you can sit. The exact week gets chosen with the
-          people who say yes, so the bike spots on the train still exist.
+          Spring, while Nice is still a place you can sit. We leave Freiburg on 22 May. The beds
+          along the way still get sorted with the people who say yes, so the bike spots on the
+          train still exist.
         </li>
       </ul>
     </div>

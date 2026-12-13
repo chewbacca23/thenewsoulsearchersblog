@@ -1,0 +1,155 @@
+---
+import { SPRING_DEPARTURE_ISO, SPRING_DEPARTURE_LABEL } from '../lib/spring-departure';
+
+interface Props {
+  size?: 'hero' | 'compact';
+}
+
+const { size = 'hero' } = Astro.props;
+---
+
+<div
+  class:list={['spring-count', size === 'compact' && 'is-compact']}
+  data-spring-countdown
+  data-until={SPRING_DEPARTURE_ISO}
+  aria-label={`Countdown to Freiburg, ${SPRING_DEPARTURE_LABEL}`}
+>
+  <p class="spring-count-kicker">Until Freiburg</p>
+  {
+    size === 'hero' ? <p class="spring-count-when">{SPRING_DEPARTURE_LABEL}</p> : null
+  }
+  <ol class="spring-count-grid">
+    <li><strong data-spring-unit="days">—</strong><span>days</span></li>
+    <li><strong data-spring-unit="hours">—</strong><span>hours</span></li>
+    <li><strong data-spring-unit="minutes">—</strong><span>min</span></li>
+    <li><strong data-spring-unit="seconds">—</strong><span>sec</span></li>
+  </ol>
+  <p class="spring-count-riding" hidden>We are on the road.</p>
+</div>
+
+<script is:inline>
+  (function () {
+    if (window.__springCountdown) return;
+    window.__springCountdown = true;
+
+    function paint() {
+      var nodes = document.querySelectorAll('[data-spring-countdown]');
+      var now = Date.now();
+      for (var i = 0; i < nodes.length; i++) {
+        var node = nodes[i];
+        var until = Date.parse(node.getAttribute('data-until') || '');
+        var riding = node.querySelector('.spring-count-riding');
+        var grid = node.querySelector('.spring-count-grid');
+        if (!until || Number.isNaN(until)) continue;
+        var left = until - now;
+        if (left <= 0) {
+          if (grid) grid.hidden = true;
+          if (riding) riding.hidden = false;
+          continue;
+        }
+        var total = Math.floor(left / 1000);
+        var parts = {
+          days: Math.floor(total / 86400),
+          hours: Math.floor((total % 86400) / 3600),
+          minutes: Math.floor((total % 3600) / 60),
+          seconds: total % 60,
+        };
+        var units = node.querySelectorAll('[data-spring-unit]');
+        for (var u = 0; u < units.length; u++) {
+          var key = units[u].getAttribute('data-spring-unit');
+          if (key && parts[key] != null) units[u].textContent = String(parts[key]);
+        }
+      }
+    }
+
+    paint();
+    setInterval(paint, 1000);
+  })();
+</script>
+
+<style>
+  .spring-count {
+    margin: 0 0 1.35rem;
+  }
+
+  .spring-count-kicker,
+  .spring-count-when,
+  .spring-count-riding {
+    margin: 0;
+  }
+
+  .spring-count-kicker {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--amber-hot, #f0c27a);
+  }
+
+  .spring-count-when {
+    margin-top: 0.25rem;
+    color: rgba(238, 243, 247, 0.78);
+  }
+
+  .spring-count-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem 1.15rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .spring-count-grid li {
+    min-width: 3.6rem;
+  }
+
+  .spring-count-grid strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 6vw, 3.5rem);
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    line-height: 0.9;
+    color: var(--paper, #eef3f7);
+  }
+
+  .spring-count-grid span {
+    display: block;
+    margin-top: 0.28rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(238, 243, 247, 0.62);
+  }
+
+  .spring-count-riding {
+    margin-top: 0.45rem;
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    font-weight: 300;
+  }
+
+  .spring-count-riding[hidden] {
+    display: none !important;
+  }
+
+  .is-compact {
+    margin: 0.15rem 0 0.7rem;
+  }
+
+  .is-compact .spring-count-grid {
+    gap: 0.55rem 0.75rem;
+    margin-top: 0.35rem;
+  }
+
+  .is-compact .spring-count-grid li {
+    min-width: 2.6rem;
+  }
+
+  .is-compact .spring-count-grid strong {
+    font-size: 1.45rem;
+  }
+</style>
