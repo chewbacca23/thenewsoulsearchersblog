@@ -14,9 +14,7 @@ const { size = 'hero' } = Astro.props;
   data-until={SPRING_DEPARTURE_ISO}
 >
   <p class="spring-count-kicker">Until Freiburg</p>
-  {
-    size === 'hero' ? <p class="spring-count-when">{SPRING_DEPARTURE_LABEL}</p> : null
-  }
+  <p class="spring-count-when">{SPRING_DEPARTURE_LABEL}</p>
   <p class="spring-count-live" data-spring-live>Countdown to Freiburg</p>
   <ol class="spring-count-grid">
     <li>
@@ -68,12 +66,10 @@ const { size = 'hero' } = Astro.props;
 
       var fall = document.createElement('span');
       fall.className = 'flap-fall';
-      fall.hidden = true;
       fall.appendChild(glyph());
 
       var rise = document.createElement('span');
       rise.className = 'flap-rise';
-      rise.hidden = true;
       rise.appendChild(glyph());
 
       digit.appendChild(top);
@@ -94,10 +90,20 @@ const { size = 'hero' } = Astro.props;
       digit.setAttribute('data-n', value);
     }
 
+    function playFlap(el) {
+      el.classList.remove('is-go');
+      void el.offsetWidth;
+      el.classList.add('is-go');
+    }
+
     function setDigit(digit, value) {
       var current = digit.getAttribute('data-n');
       if (current === value) return;
       if (current == null || reduce || digit.getAttribute('data-folding') === 'yes') {
+        if (digit.getAttribute('data-folding') === 'yes' && current != null && !reduce) {
+          digit.setAttribute('data-next', value);
+          return;
+        }
         paintStatic(digit, value);
         return;
       }
@@ -108,13 +114,8 @@ const { size = 'hero' } = Astro.props;
       setGlyph(digit, '.flap-rise .flap-glyph', value);
       setGlyph(digit, '.flap-top .flap-glyph', value);
       digit.setAttribute('data-folding', 'yes');
-      fall.hidden = false;
-      rise.hidden = false;
-      fall.classList.remove('is-go');
-      rise.classList.remove('is-go');
-      void fall.offsetWidth;
-      fall.classList.add('is-go');
-      rise.classList.add('is-go');
+      playFlap(fall);
+      playFlap(rise);
 
       var settled = false;
       function finish() {
@@ -124,13 +125,16 @@ const { size = 'hero' } = Astro.props;
         setGlyph(digit, '.flap-bot .flap-glyph', value);
         fall.classList.remove('is-go');
         rise.classList.remove('is-go');
-        fall.hidden = true;
-        rise.hidden = true;
         digit.setAttribute('data-n', value);
         digit.removeAttribute('data-folding');
+        var next = digit.getAttribute('data-next');
+        if (next && next !== value) {
+          digit.removeAttribute('data-next');
+          setDigit(digit, next);
+        }
       }
       rise.addEventListener('animationend', finish);
-      setTimeout(finish, 800);
+      setTimeout(finish, 780);
     }
 
     function paintGroup(row, value) {
@@ -242,48 +246,36 @@ const { size = 'hero' } = Astro.props;
 
   .flap-digit {
     --flap: 2.15rem;
+    --hinge: 0.16rem;
     position: relative;
     display: block;
     width: var(--flap);
     height: calc(var(--flap) * 2);
-    perspective: 280px;
-  }
-
-  .flap-half {
-    background: #1c1814;
+    perspective: 640px;
+    transform-style: preserve-3d;
   }
 
   .flap-half {
     position: absolute;
     left: 0;
     width: 100%;
-    height: 50%;
+    height: calc(50% - var(--hinge) / 2);
     overflow: hidden;
+    backface-visibility: hidden;
   }
 
   .flap-top {
     top: 0;
-    border-radius: 0.16rem 0.16rem 0 0;
-    background: linear-gradient(180deg, #2c261f 0%, #1a1612 100%);
+    border-radius: 0.18rem 0.18rem 0.05rem 0.05rem;
+    background: linear-gradient(180deg, #3a3228 0%, #241e18 100%);
+    box-shadow: inset 0 -0.12rem 0.2rem rgba(0, 0, 0, 0.28);
   }
 
   .flap-bot {
     bottom: 0;
-    border-radius: 0 0 0.16rem 0.16rem;
-    background: linear-gradient(180deg, #14110e 0%, #0c0a08 100%);
-  }
-
-  .flap-digit::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    z-index: 4;
-    height: 2px;
-    margin-top: -1px;
-    background: rgba(0, 0, 0, 0.88);
-    pointer-events: none;
+    border-radius: 0.05rem 0.05rem 0.18rem 0.18rem;
+    background: linear-gradient(180deg, #1a1612 0%, #0c0a08 100%);
+    box-shadow: inset 0 0.14rem 0.22rem rgba(0, 0, 0, 0.45);
   }
 
   .flap-glyph {
@@ -316,54 +308,65 @@ const { size = 'hero' } = Astro.props;
   .flap-rise {
     position: absolute;
     left: 0;
-    z-index: 3;
+    z-index: 5;
     width: 100%;
-    height: 50%;
+    height: calc(50% - var(--hinge) / 2);
     overflow: hidden;
-  }
-
-  .flap-fall[hidden],
-  .flap-rise[hidden] {
-    display: none !important;
+    visibility: hidden;
+    backface-visibility: hidden;
+    transform-style: preserve-3d;
   }
 
   .flap-fall {
     top: 0;
     transform-origin: center bottom;
-    background: linear-gradient(180deg, #2c261f 0%, #1a1612 100%);
-    border-radius: 0.16rem 0.16rem 0 0;
+    transform: rotateX(0deg);
+    background: linear-gradient(180deg, #3a3228 0%, #241e18 100%);
+    border-radius: 0.18rem 0.18rem 0.05rem 0.05rem;
+    box-shadow: 0 0.35rem 0.45rem rgba(0, 0, 0, 0.28);
   }
 
   .flap-rise {
     bottom: 0;
     transform: rotateX(90deg);
     transform-origin: center top;
-    background: linear-gradient(180deg, #14110e 0%, #0c0a08 100%);
-    border-radius: 0 0 0.16rem 0.16rem;
+    background: linear-gradient(180deg, #1a1612 0%, #0c0a08 100%);
+    border-radius: 0.05rem 0.05rem 0.18rem 0.18rem;
+  }
+
+  .flap-fall.is-go,
+  .flap-rise.is-go {
+    visibility: visible;
   }
 
   .flap-fall.is-go {
-    animation: flap-fall 0.28s ease-in forwards;
+    animation: flap-fall 0.34s cubic-bezier(0.45, 0.05, 0.85, 0.45) forwards;
   }
 
   .flap-rise.is-go {
-    animation: flap-rise 0.28s ease-out 0.28s forwards;
+    animation: flap-rise 0.36s cubic-bezier(0.15, 0.7, 0.2, 1) 0.3s forwards;
   }
 
   @keyframes flap-fall {
-    from {
+    0% {
       transform: rotateX(0deg);
     }
-    to {
+    100% {
       transform: rotateX(-90deg);
     }
   }
 
   @keyframes flap-rise {
-    from {
+    0% {
       transform: rotateX(90deg);
     }
-    to {
+    62% {
+      transform: rotateX(-16deg);
+    }
+    82% {
+      transform: rotateX(5deg);
+    }
+    100% {
       transform: rotateX(0deg);
     }
   }
@@ -411,6 +414,10 @@ const { size = 'hero' } = Astro.props;
   .is-compact .flap-label {
     margin-top: 0.2rem;
     font-size: 0.58rem;
+  }
+
+  .is-compact .spring-count-when {
+    font-size: 0.92rem;
   }
 
   .is-compact {

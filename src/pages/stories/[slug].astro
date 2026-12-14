@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { galleryMedia } from '../../lib/media';
+import { SPRING_DEPARTURE_LABEL } from '../../lib/spring-departure';
 import { renderMarkdown } from '../../../cloudflare/fresh-ride.js';
 import { planRidePhotos, splitWideImages } from '../../../cloudflare/story-photos.js';
 
@@ -25,6 +26,13 @@ const storyHtml = renderMarkdown(split.body);
     <div class="site-shell article">
       <p class="eyebrow">Ride</p>
       <h1>{story.data.headline}</h1>
+      {
+        story.id === 'freiburg-to-nice' ? (
+          <p class="when">
+            <time datetime="2027-05-01/2027-05-10">{SPRING_DEPARTURE_LABEL}</time>
+          </p>
+        ) : null
+      }
       <p class="dek">{story.data.description}</p>
 
       {
@@ -137,6 +145,13 @@ const storyHtml = renderMarkdown(split.body);
   h1 {
     margin: 0 0 0.75rem;
     font-size: clamp(2rem, 4.5vw, 3.1rem);
+  }
+
+  .when {
+    margin: -0.15rem 0 0.85rem;
+    color: var(--amber-hot, #f0c27a);
+    font-weight: 650;
+    letter-spacing: 0.02em;
   }
 
   .dek {
