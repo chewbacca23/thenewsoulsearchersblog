@@ -42,12 +42,12 @@ const { size = 'hero' } = Astro.props;
     if (window.__springCountdown) return;
     window.__springCountdown = true;
 
-    function sheet(name) {
+    function half(which) {
       var el = document.createElement('span');
-      el.className = 'flap-sheet ' + name;
-      var num = document.createElement('span');
-      num.className = 'flap-num';
-      el.appendChild(num);
+      el.className = 'flap-half flap-' + which;
+      var glyph = document.createElement('span');
+      glyph.className = 'flap-glyph';
+      el.appendChild(glyph);
       return el;
     }
 
@@ -55,29 +55,35 @@ const { size = 'hero' } = Astro.props;
       var digit = document.createElement('span');
       digit.className = 'flap-digit';
       digit.setAttribute('aria-hidden', 'true');
-      digit.appendChild(sheet('flap-sheet-new'));
-      digit.appendChild(sheet('flap-sheet-old'));
+      var top = half('top');
+      top.classList.add('flap-back');
+      var bot = half('bot');
+      var leaf = half('top');
+      leaf.classList.add('flap-leaf');
+      var hinge = document.createElement('span');
+      hinge.className = 'flap-hinge';
+      digit.appendChild(top);
+      digit.appendChild(bot);
+      digit.appendChild(leaf);
+      digit.appendChild(hinge);
       return digit;
     }
 
     function writeNum(el, value) {
-      var num = el.querySelector('.flap-num');
-      if (num) num.textContent = value;
+      var glyph = el.querySelector('.flap-glyph');
+      if (glyph) glyph.textContent = value;
     }
 
     function paintStatic(digit, value) {
-      var oldSheet = digit.querySelector('.flap-sheet-old');
-      var newSheet = digit.querySelector('.flap-sheet-new');
-      writeNum(oldSheet, value);
-      writeNum(newSheet, value);
-      oldSheet.getAnimations().forEach(function (clip) {
+      var leaf = digit.querySelector('.flap-leaf');
+      leaf.getAnimations().forEach(function (clip) {
         clip.cancel();
       });
-      newSheet.getAnimations().forEach(function (clip) {
-        clip.cancel();
-      });
-      oldSheet.style.visibility = 'hidden';
-      newSheet.style.transform = 'translateY(0)';
+      writeNum(digit.querySelector('.flap-back'), value);
+      writeNum(digit.querySelector('.flap-bot'), value);
+      writeNum(leaf, value);
+      leaf.style.visibility = 'hidden';
+      leaf.style.transform = 'none';
       digit.setAttribute('data-n', value);
     }
 
@@ -93,29 +99,26 @@ const { size = 'hero' } = Astro.props;
         return;
       }
 
-      var oldSheet = digit.querySelector('.flap-sheet-old');
-      var newSheet = digit.querySelector('.flap-sheet-new');
-      writeNum(oldSheet, current);
-      writeNum(newSheet, value);
+      var leaf = digit.querySelector('.flap-leaf');
+      writeNum(leaf, current);
+      writeNum(digit.querySelector('.flap-back'), value);
+      writeNum(digit.querySelector('.flap-bot'), current);
       digit.setAttribute('data-folding', 'yes');
-      oldSheet.style.visibility = 'visible';
-      oldSheet.animate(
-        [{ transform: 'translateY(0)' }, { transform: 'translateY(115%)' }],
-        { duration: 520, easing: 'cubic-bezier(0.45, 0.05, 1, 1)', fill: 'forwards' },
-      );
-      var over = newSheet.animate(
+      leaf.style.visibility = 'visible';
+      var fold = leaf.animate(
         [
-          { transform: 'translateY(-115%)' },
-          { transform: 'translateY(7%)', offset: 0.7 },
-          { transform: 'translateY(0)' },
+          { transform: 'perspective(160px) rotateX(0deg) scaleY(1)' },
+          { transform: 'perspective(160px) rotateX(-72deg) scaleY(0.42)', offset: 0.55 },
+          { transform: 'perspective(160px) rotateX(-90deg) scaleY(0)' },
         ],
-        { duration: 620, easing: 'cubic-bezier(0.16, 0.84, 0.2, 1)', fill: 'forwards' },
+        { duration: 460, easing: 'cubic-bezier(0.45, 0.02, 0.9, 0.4)', fill: 'forwards' },
       );
 
       var settled = false;
       function finish() {
         if (settled) return;
         settled = true;
+        writeNum(digit.querySelector('.flap-bot'), value);
         paintStatic(digit, value);
         digit.removeAttribute('data-folding');
         var next = digit.getAttribute('data-next');
@@ -124,8 +127,8 @@ const { size = 'hero' } = Astro.props;
           setDigit(digit, next);
         }
       }
-      over.addEventListener('finish', finish);
-      setTimeout(finish, 760);
+      fold.addEventListener('finish', finish);
+      setTimeout(finish, 620);
     }
 
     function paintGroup(row, value) {
@@ -241,35 +244,69 @@ const { size = 'hero' } = Astro.props;
     display: block;
     width: var(--flap);
     height: calc(var(--flap) * 2);
-    overflow: hidden;
-    border-radius: 0.18rem;
-    background: #100e0c;
+    background: #070605;
   }
 
-  .flap-sheet {
+  .flap-half {
     position: absolute;
-    inset: 0;
+    left: 0;
+    width: 100%;
+    height: calc(50% - 1.5px);
+    overflow: hidden;
+  }
+
+  .flap-top {
+    top: 0;
+    border-radius: 0.16rem 0.16rem 0.04rem 0.04rem;
+    background: linear-gradient(180deg, #3a3228 0%, #241e18 100%);
+  }
+
+  .flap-bot {
+    bottom: 0;
+    border-radius: 0.04rem 0.04rem 0.16rem 0.16rem;
+    background: linear-gradient(180deg, #1a1612 0%, #0c0a08 100%);
+  }
+
+  .flap-leaf {
+    z-index: 3;
+    transform-origin: center bottom;
+    visibility: hidden;
+    box-shadow: 0 0.35rem 0.45rem rgba(0, 0, 0, 0.35);
+  }
+
+  .flap-hinge {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    z-index: 5;
+    height: 3px;
+    margin-top: -1.5px;
+    background: #000;
+    pointer-events: none;
+  }
+
+  .flap-glyph {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 200%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(180deg, #3a3228 0%, #221c17 100%);
-  }
-
-  .flap-sheet-new {
-    z-index: 1;
-  }
-
-  .flap-sheet-old {
-    z-index: 2;
-    visibility: hidden;
-  }
-
-  .flap-num {
     font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
     font-size: calc(var(--flap) * 1.55);
     font-weight: 700;
     line-height: 1;
     color: #f4efe4;
+  }
+
+  .flap-top .flap-glyph {
+    top: 0;
+  }
+
+  .flap-bot .flap-glyph {
+    bottom: 0;
   }
 
   .flap-label {
