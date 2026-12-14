@@ -42,70 +42,50 @@ const { size = 'hero' } = Astro.props;
     if (window.__springCountdown) return;
     window.__springCountdown = true;
 
-    var reduce =
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    function glyph() {
-      var span = document.createElement('span');
-      span.className = 'flap-glyph';
-      return span;
+    function sheet(name) {
+      var el = document.createElement('span');
+      el.className = 'flap-sheet ' + name;
+      var num = document.createElement('span');
+      num.className = 'flap-num';
+      el.appendChild(num);
+      return el;
     }
 
     function makeDigit() {
       var digit = document.createElement('span');
       digit.className = 'flap-digit';
       digit.setAttribute('aria-hidden', 'true');
-
-      var top = document.createElement('span');
-      top.className = 'flap-half flap-top';
-      top.appendChild(glyph());
-
-      var bot = document.createElement('span');
-      bot.className = 'flap-half flap-bot';
-      bot.appendChild(glyph());
-
-      var turn = document.createElement('span');
-      turn.className = 'flap-turn';
-
-      var oldFace = document.createElement('span');
-      oldFace.className = 'flap-face flap-face-old';
-      oldFace.appendChild(faceNum());
-
-      var newFace = document.createElement('span');
-      newFace.className = 'flap-face flap-face-new';
-      newFace.appendChild(faceNum());
-
-      turn.appendChild(oldFace);
-      turn.appendChild(newFace);
-
-      digit.appendChild(top);
-      digit.appendChild(bot);
-      digit.appendChild(turn);
+      digit.appendChild(sheet('flap-sheet-new'));
+      digit.appendChild(sheet('flap-sheet-old'));
       return digit;
     }
 
-    function faceNum() {
-      var span = document.createElement('span');
-      span.className = 'flap-face-num';
-      return span;
-    }
-
-    function setGlyph(root, selector, value) {
-      var node = root.querySelector(selector);
-      if (node) node.textContent = value;
+    function writeNum(el, value) {
+      var num = el.querySelector('.flap-num');
+      if (num) num.textContent = value;
     }
 
     function paintStatic(digit, value) {
-      setGlyph(digit, '.flap-top .flap-glyph', value);
-      setGlyph(digit, '.flap-bot .flap-glyph', value);
+      var oldSheet = digit.querySelector('.flap-sheet-old');
+      var newSheet = digit.querySelector('.flap-sheet-new');
+      writeNum(oldSheet, value);
+      writeNum(newSheet, value);
+      oldSheet.getAnimations().forEach(function (clip) {
+        clip.cancel();
+      });
+      newSheet.getAnimations().forEach(function (clip) {
+        clip.cancel();
+      });
+      oldSheet.style.visibility = 'hidden';
+      newSheet.style.transform = 'translateY(0)';
       digit.setAttribute('data-n', value);
     }
 
     function setDigit(digit, value) {
       var current = digit.getAttribute('data-n');
       if (current === value) return;
-      if (current == null || reduce || digit.getAttribute('data-folding') === 'yes') {
-        if (digit.getAttribute('data-folding') === 'yes' && current != null && !reduce) {
+      if (current == null || digit.getAttribute('data-folding') === 'yes') {
+        if (digit.getAttribute('data-folding') === 'yes' && current != null) {
           digit.setAttribute('data-next', value);
           return;
         }
@@ -113,27 +93,30 @@ const { size = 'hero' } = Astro.props;
         return;
       }
 
-      var turn = digit.querySelector('.flap-turn');
-      setGlyph(digit, '.flap-face-old .flap-face-num', current);
-      setGlyph(digit, '.flap-face-new .flap-face-num', value);
-      setGlyph(digit, '.flap-top .flap-glyph', value);
+      var oldSheet = digit.querySelector('.flap-sheet-old');
+      var newSheet = digit.querySelector('.flap-sheet-new');
+      writeNum(oldSheet, current);
+      writeNum(newSheet, value);
       digit.setAttribute('data-folding', 'yes');
-      turn.classList.remove('is-go');
-      digit.classList.remove('is-turning');
-      void turn.offsetWidth;
-      digit.classList.add('is-turning');
-      turn.classList.add('is-go');
+      oldSheet.style.visibility = 'visible';
+      oldSheet.animate(
+        [{ transform: 'translateY(0)' }, { transform: 'translateY(115%)' }],
+        { duration: 520, easing: 'cubic-bezier(0.45, 0.05, 1, 1)', fill: 'forwards' },
+      );
+      var over = newSheet.animate(
+        [
+          { transform: 'translateY(-115%)' },
+          { transform: 'translateY(7%)', offset: 0.7 },
+          { transform: 'translateY(0)' },
+        ],
+        { duration: 620, easing: 'cubic-bezier(0.16, 0.84, 0.2, 1)', fill: 'forwards' },
+      );
 
       var settled = false;
-      function finish(event) {
-        if (event && event.animationName && event.animationName !== 'card-flip') return;
+      function finish() {
         if (settled) return;
         settled = true;
-        turn.removeEventListener('animationend', finish);
-        setGlyph(digit, '.flap-bot .flap-glyph', value);
-        turn.classList.remove('is-go');
-        digit.classList.remove('is-turning');
-        digit.setAttribute('data-n', value);
+        paintStatic(digit, value);
         digit.removeAttribute('data-folding');
         var next = digit.getAttribute('data-next');
         if (next && next !== value) {
@@ -141,8 +124,8 @@ const { size = 'hero' } = Astro.props;
           setDigit(digit, next);
         }
       }
-      turn.addEventListener('animationend', finish);
-      setTimeout(finish, 980);
+      over.addEventListener('finish', finish);
+      setTimeout(finish, 760);
     }
 
     function paintGroup(row, value) {
@@ -254,136 +237,39 @@ const { size = 'hero' } = Astro.props;
 
   .flap-digit {
     --flap: 2.15rem;
-    --hinge: 0.16rem;
     position: relative;
     display: block;
     width: var(--flap);
     height: calc(var(--flap) * 2);
-    perspective: calc(var(--flap) * 7.2);
-    transform-style: preserve-3d;
-  }
-
-  .flap-half {
-    position: absolute;
-    left: 0;
-    width: 100%;
-    height: calc(50% - var(--hinge) / 2);
     overflow: hidden;
-    backface-visibility: hidden;
+    border-radius: 0.18rem;
+    background: #100e0c;
   }
 
-  .flap-top {
-    top: 0;
-    border-radius: 0.18rem 0.18rem 0.05rem 0.05rem;
-    background: linear-gradient(180deg, #3a3228 0%, #241e18 100%);
-    box-shadow: inset 0 -0.12rem 0.2rem rgba(0, 0, 0, 0.28);
-  }
-
-  .flap-bot {
-    bottom: 0;
-    border-radius: 0.05rem 0.05rem 0.18rem 0.18rem;
-    background: linear-gradient(180deg, #1a1612 0%, #0c0a08 100%);
-    box-shadow: inset 0 0.14rem 0.22rem rgba(0, 0, 0, 0.45);
-  }
-
-  .flap-glyph {
-    position: absolute;
-    left: 0;
-    width: 100%;
-    height: 200%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
-    font-size: calc(var(--flap) * 1.55);
-    font-weight: 700;
-    line-height: 1;
-    color: #f4efe4;
-    text-shadow: 0 0 8px rgba(240, 194, 122, 0.28);
-  }
-
-  .flap-top .flap-glyph {
-    top: 0;
-  }
-
-  .flap-bot .flap-glyph {
-    bottom: 0;
-  }
-
-  .flap-digit.is-turning .flap-half {
-    visibility: hidden;
-  }
-
-  .flap-turn {
-    position: absolute;
-    inset: -6% 0;
-    z-index: 6;
-    transform-style: preserve-3d;
-    transform-origin: center center;
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  .flap-turn.is-go {
-    visibility: visible;
-    animation: card-flip 0.74s cubic-bezier(0.32, 0.04, 0.18, 1) forwards;
-  }
-
-  .flap-face {
+  .flap-sheet {
     position: absolute;
     inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
-    border-radius: 0.2rem;
-    backface-visibility: hidden;
-    background: linear-gradient(180deg, #3a3228 0%, #241e18 47%, #120f0c 53%, #0c0a08 100%);
-    box-shadow:
-      0 0.55rem 0.85rem rgba(0, 0, 0, 0.48),
-      inset 0 1px 0 rgba(255, 244, 220, 0.16);
+    background: linear-gradient(180deg, #3a3228 0%, #221c17 100%);
   }
 
-  .flap-face::before {
-    content: '';
-    position: absolute;
-    left: 8%;
-    right: 8%;
-    top: calc(50% - 1px);
-    height: 2px;
-    background: rgba(0, 0, 0, 0.62);
-    box-shadow: 0 1px 0 rgba(255, 244, 220, 0.08);
+  .flap-sheet-new {
+    z-index: 1;
   }
 
-  .flap-face-new {
-    transform: rotateX(180deg);
+  .flap-sheet-old {
+    z-index: 2;
+    visibility: hidden;
   }
 
-  .flap-face-num {
+  .flap-num {
     font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
-    font-size: calc(var(--flap) * 1.7);
+    font-size: calc(var(--flap) * 1.55);
     font-weight: 700;
     line-height: 1;
     color: #f4efe4;
-    text-shadow: 0 0 10px rgba(240, 194, 122, 0.35);
-  }
-
-  @keyframes card-flip {
-    0% {
-      transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
-    }
-    34% {
-      transform: translate3d(0, 34%, calc(var(--flap) * 1.45)) rotateX(-96deg) scale(1.2);
-    }
-    58% {
-      transform: translate3d(0, 10%, calc(var(--flap) * 1.7)) rotateX(-154deg) scale(1.22);
-    }
-    80% {
-      transform: translate3d(0, -8%, calc(var(--flap) * 0.4)) rotateX(-198deg) scale(1.06);
-    }
-    100% {
-      transform: translate3d(0, 0, 0) rotateX(-180deg) scale(1);
-    }
   }
 
   .flap-label {
@@ -439,9 +325,4 @@ const { size = 'hero' } = Astro.props;
     margin: 0.15rem 0 0.55rem;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .flap-turn.is-go {
-      animation: none;
-    }
-  }
 </style>
