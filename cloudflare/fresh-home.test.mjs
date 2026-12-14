@@ -297,6 +297,78 @@ describe('handleFreshHome', () => {
     assert.equal(res.headers.get('cache-control'), 'no-store');
   });
 
+  it('refreshes every home pulse lane from the live list, then keeps the road ride', async () => {
+    globalThis.fetch = async (url) => {
+      const href = String(url);
+      if (href.includes('/contents/src/content/stories')) {
+        return new Response(JSON.stringify([{ type: 'file', name: 'something-new.md' }]), {
+          status: 200,
+        });
+      }
+      if (href.endsWith('/something-new.md')) {
+        return new Response(
+          '---\ntitle: Something New\nheadline: Something New something Blue, Reef Blue that is.\npubDate: 2026-12-02\ncover: /stories/screenshot-2026-12-02-at-23.11.59.png\ndraft: false\n---\n',
+          { status: 200 },
+        );
+      }
+      if (href.endsWith('home.json')) {
+        return new Response(JSON.stringify({ heroSlides: [] }), { status: 200 });
+      }
+      return new Response('nope', { status: 404 });
+    };
+
+    const baked = `<ol class="pulse-tease-list" data-pulse-tease>
+      <li class="pulse-tease-item pulse-tease-item--road-men"><a class="pulse-tease-title" href="https://old.example/men">Old men</a></li>
+      <li class="pulse-tease-item pulse-tease-item--road-women"><a class="pulse-tease-title" href="https://old.example/women">Old women</a></li>
+      <li class="pulse-tease-item pulse-tease-item--cyclo-cross"><a class="pulse-tease-title" href="https://old.example/cx">Old mud</a></li>
+    </ol>`;
+    const res = await handleFreshHome(new Request('https://thenewsoulsearchers.de/'), {
+      ASSETS: {
+        fetch: async () => new Response(baked, { headers: { 'content-type': 'text/html' } }),
+      },
+      STATS: {
+        get: async () => ({
+          items: [
+            {
+              title: 'Fresh peloton',
+              link: 'https://news.example/men',
+              source: 'Cyclingnews',
+              section: 'road-men',
+              pubDate: '2026-12-01',
+              image: 'https://cdn.example/men.jpg',
+            },
+            {
+              title: 'Fresh worldtour',
+              link: 'https://news.example/women',
+              source: 'Cyclingnews',
+              section: 'road-women',
+              pubDate: '2026-12-02',
+              image: 'https://cdn.example/women.jpg',
+            },
+            {
+              title: 'Fresh mud',
+              link: 'https://news.example/cx',
+              source: 'Escape Collective',
+              section: 'cyclo-cross',
+              pubDate: '2026-12-03',
+              image: 'https://cdn.example/cx.jpg',
+            },
+          ],
+        }),
+      },
+    });
+    const html = await res.text();
+    assert.match(html, /href="\/stories\/something-new"/);
+    assert.match(html, /Something New something Blue/);
+    assert.doesNotMatch(html, /Old women/);
+    assert.doesNotMatch(html, /Old mud/);
+    assert.match(html, /Fresh worldtour/);
+    assert.match(html, /Fresh mud/);
+    assert.match(html, /pulse-tease-item--road-women/);
+    assert.match(html, /pulse-tease-item--cyclo-cross/);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+  });
+
   it('skips non-home paths', async () => {
     assert.equal(
       await handleFreshHome(new Request('https://thenewsoulsearchers.de/stories/alps'), {}),

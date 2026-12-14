@@ -8,6 +8,7 @@
  */
 
 import { escapeHtml, galleryPaths, parseMarkdownFile } from './fresh-ride.js';
+import { fillPulseInHtml, readPulse } from './thin-tires-pulse.js';
 
 const REPO = 'chewbacca23/thenewsoulsearchersblog';
 const BRANCH = 'main';
@@ -296,19 +297,20 @@ export async function handleFreshHome(request, env) {
   if (type && !type.includes('html') && !type.includes('text')) return asset;
 
   const html = await asset.text();
-  let rides = [];
-  let settings = {};
-  try {
-    [rides, settings] = await Promise.all([loadRidesFromGitHub(), loadHomeSettings()]);
-  } catch {
-    rides = [];
-    settings = {};
-  }
+  const [rides, settings, pulseItems] = await Promise.all([
+    loadRidesFromGitHub().catch(() => []),
+    loadHomeSettings().catch(() => ({})),
+    readPulse(env).catch(() => []),
+  ]);
 
   const baked = slidesFromHtml(html);
   const slides = startupPicsFrom(rides, settings, baked);
   const feature = roadRideTease(rides);
-  const retarget = (page) => (feature ? pointRoadTeaseAtRide(page, feature) : page);
+  // Every home lane comes from the live pulse list. The road card stays the ride.
+  const retarget = (page) => {
+    const withPulse = pulseItems.length ? fillPulseInHtml(page, pulseItems) : page;
+    return feature ? pointRoadTeaseAtRide(withPulse, feature) : withPulse;
+  };
 
   if (!slides.length) {
     return homeHtmlResponse(asset, retarget(html), html);
