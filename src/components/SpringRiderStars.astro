@@ -1,0 +1,119 @@
+---
+/**
+ * One star per person who signed in and said they are coming.
+ * The public API only sends a count. Names stay off this page.
+ */
+---
+
+<div class="rider-stars" data-spring-stars hidden>
+  <ol class="rider-stars-sky" data-spring-stars-sky aria-hidden="true"></ol>
+  <p class="rider-stars-label" data-spring-stars-label></p>
+</div>
+
+<script is:inline>
+  (function () {
+    var roots = document.querySelectorAll('[data-spring-stars]');
+    if (!roots.length) return;
+    var STAR =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 14.4 8.6 21.6 8.7 15.8 13.1 18 20 12 16.2 6 20 8.2 13.1 2.4 8.7 9.6 8.6Z"/></svg>';
+
+    function paint(root, n) {
+      var sky = root.querySelector('[data-spring-stars-sky]');
+      var label = root.querySelector('[data-spring-stars-label]');
+      var count = typeof n === 'number' && n > 0 ? Math.floor(n) : 0;
+      if (!count) {
+        root.hidden = true;
+        if (sky) sky.textContent = '';
+        if (label) label.textContent = '';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < count; i++) {
+        html += '<li class="rider-star" style="--i:' + (i % 7) + '">' + STAR + '</li>';
+      }
+      if (sky) sky.innerHTML = html;
+      if (label) {
+        label.textContent =
+          count === 1 ? '1 person is coming.' : count + ' people are coming.';
+      }
+      root.hidden = false;
+    }
+
+    function load() {
+      fetch('/api/spring', { headers: { accept: 'application/json' } })
+        .then(function (res) {
+          return res.json();
+        })
+        .then(function (data) {
+          var n = data && typeof data.count === 'number' ? data.count : 0;
+          for (var i = 0; i < roots.length; i++) paint(roots[i], n);
+        })
+        .catch(function () {});
+    }
+
+    load();
+    document.addEventListener('spring-riders-refresh', load);
+  })();
+</script>
+
+<style is:global>
+  .rider-stars {
+    margin: 0 0 1.35rem;
+  }
+
+  .rider-stars[hidden] {
+    display: none !important;
+  }
+
+  .rider-stars-sky {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.28rem 0.35rem;
+    margin: 0 0 0.35rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rider-star {
+    width: 1.15rem;
+    height: 1.15rem;
+    color: #f0c27a;
+    filter: drop-shadow(0 0 3px rgba(240, 194, 122, 0.45));
+    animation: rider-shine 2.8s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.28s);
+  }
+
+  .rider-star svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+  }
+
+  .rider-stars-label {
+    margin: 0;
+    color: rgba(238, 243, 247, 0.86);
+    font-size: 0.95rem;
+    text-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+
+  @keyframes rider-shine {
+    0%,
+    100% {
+      opacity: 0.5;
+      filter: drop-shadow(0 0 2px rgba(240, 194, 122, 0.2));
+    }
+    50% {
+      opacity: 1;
+      filter: drop-shadow(0 0 7px rgba(240, 194, 122, 0.95));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rider-star {
+      animation: none;
+      opacity: 0.92;
+      filter: drop-shadow(0 0 4px rgba(240, 194, 122, 0.55));
+    }
+  }
+</style>

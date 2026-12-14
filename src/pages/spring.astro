@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SpringCountdown from '../components/SpringCountdown.astro';
+import SpringRiderStars from '../components/SpringRiderStars.astro';
 import SpringRouteMap from '../components/SpringRouteMap.astro';
 import saved from '../content/settings/site.json';
 import { publicEmail } from '../lib/site-settings';
@@ -70,6 +71,7 @@ const beats = [
         Ten days south, about 100 km a day, and 120 when the road is kind. West to Dijon,
         down to Orange, across to Aix, then the coast. There is room for a few more.
       </p>
+      <SpringRiderStars />
       <div class="opener-actions">
         <a class="btn btn-primary spring-cta" href="#come">Sign in</a>
         <a class="btn btn-ghost spring-cta" href="/stories/freiburg-to-nice">Read the ride</a>
@@ -349,6 +351,7 @@ const beats = [
 
         if (res.ok && data.ok) {
           showSent();
+          document.dispatchEvent(new Event('spring-riders-refresh'));
           return;
         }
 
@@ -390,20 +393,28 @@ const beats = [
     });
 
     var countLine = document.querySelector('[data-spring-public-count]');
-    if (countLine) {
+    function paintSignedCount(n) {
+      if (!countLine) return;
+      if (!n) {
+        countLine.hidden = true;
+        countLine.textContent = '';
+        return;
+      }
+      countLine.hidden = false;
+      countLine.textContent = n === 1 ? '1 rider has signed in.' : n + ' riders have signed in.';
+    }
+    function loadSignedCount() {
       fetch('/api/spring', { headers: { accept: 'application/json' } })
         .then(function (res) {
           return res.json();
         })
         .then(function (data) {
-          var n = data && typeof data.count === 'number' ? data.count : 0;
-          if (!n) return;
-          countLine.hidden = false;
-          countLine.textContent =
-            n === 1 ? '1 rider has signed in.' : n + ' riders have signed in.';
+          paintSignedCount(data && typeof data.count === 'number' ? data.count : 0);
         })
         .catch(function () {});
     }
+    loadSignedCount();
+    document.addEventListener('spring-riders-refresh', loadSignedCount);
   })();
 </script>
 
