@@ -313,7 +313,7 @@ export function applyLook(data, path, day, extras = {}) {
   return next;
 }
 
-export function yearTotals(days) {
+export function yearTotals(days, peopleDays = null) {
   const byYear = {};
   for (const [day, count] of Object.entries(days || {})) {
     const year = String(day).slice(0, 4);
@@ -321,7 +321,13 @@ export function yearTotals(days) {
     byYear[year] = (Number(byYear[year]) || 0) + (Number(count) || 0);
   }
   return Object.entries(byYear)
-    .map(([name, looks]) => ({ name, looks }))
+    .map(([name, looks]) => {
+      const row = { name, looks };
+      if (peopleDays) {
+        row.people = countPeople(peopleDays, (key) => String(key).startsWith(name));
+      }
+      return row;
+    })
     .sort((a, b) => b.name.localeCompare(a.name) || b.looks - a.looks);
 }
 
@@ -351,17 +357,19 @@ export function berlinShortDate(dayKey) {
  * @param {Date} [now]
  * @param {number} [count]
  */
-export function recentDayBars(days, now = new Date(), count = 14) {
+export function recentDayBars(days, now = new Date(), count = 14, peopleDays = null) {
   const bars = [];
   const n = Math.max(1, Math.min(31, Number(count) || 14));
   for (let i = n - 1; i >= 0; i--) {
     const at = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
     const day = berlinDay(at);
-    bars.push({
+    const bar = {
       day,
       label: berlinWeekdayLabel(day),
       looks: Number(days?.[day]) || 0,
-    });
+    };
+    if (peopleDays) bar.people = countPeople(peopleDays, (key) => key === day);
+    bars.push(bar);
   }
   return bars;
 }
@@ -372,26 +380,30 @@ export function recentDayBars(days, now = new Date(), count = 14) {
  * @param {Date} [now]
  * @param {number} [count]
  */
-export function recentWeekBars(days, now = new Date(), count = 8) {
+export function recentWeekBars(days, now = new Date(), count = 8, peopleDays = null) {
   const bars = [];
   const n = Math.max(1, Math.min(26, Number(count) || 8));
   for (let w = n - 1; w >= 0; w--) {
     let looks = 0;
     let start = '';
     let end = '';
+    const keys = [];
     for (let d = 6; d >= 0; d--) {
       const at = new Date(now.getTime() - (w * 7 + d) * 24 * 60 * 60 * 1000);
       const day = berlinDay(at);
       if (!start) start = day;
       end = day;
+      keys.push(day);
       looks += Number(days?.[day]) || 0;
     }
-    bars.push({
+    const bar = {
       start,
       end,
       label: `${berlinShortDate(start)}–${berlinShortDate(end)}`,
       looks,
-    });
+    };
+    if (peopleDays) bar.people = countPeople(peopleDays, (key) => keys.includes(key));
+    bars.push(bar);
   }
   return bars;
 }
@@ -402,7 +414,7 @@ export function recentWeekBars(days, now = new Date(), count = 8) {
  * @param {Date} [now]
  * @param {number} [count]
  */
-export function recentMonthBars(days, now = new Date(), count = 12) {
+export function recentMonthBars(days, now = new Date(), count = 12, peopleDays = null) {
   const bars = [];
   const n = Math.max(1, Math.min(24, Number(count) || 12));
   const [y0, m0] = berlinDay(now).split('-').map(Number);
@@ -418,11 +430,15 @@ export function recentMonthBars(days, now = new Date(), count = 12) {
     for (const [day, value] of Object.entries(days || {})) {
       if (String(day).startsWith(month)) looks += Number(value) || 0;
     }
-    bars.push({
+    const bar = {
       month,
       label: berlinMonthLabel(month),
       looks,
-    });
+    };
+    if (peopleDays) {
+      bar.people = countPeople(peopleDays, (key) => String(key).startsWith(month));
+    }
+    bars.push(bar);
   }
   return bars;
 }
@@ -438,7 +454,8 @@ export function summarizeLooks(data, now = new Date()) {
     weekDays.push(berlinDay(at));
   }
   const week = weekDays.reduce((sum, day) => sum + (Number(days[day]) || 0), 0);
-  const years = yearTotals(days);
+  const peopleDays = data.peopleDays || {};
+  const years = yearTotals(days, peopleDays);
   const year = years.find((row) => row.name === thisYear)?.looks || 0;
   const month = Object.entries(days).reduce((sum, [day, value]) => {
     if (String(day).startsWith(thisMonth)) return sum + (Number(value) || 0);
@@ -451,11 +468,10 @@ export function summarizeLooks(data, now = new Date()) {
   const countries = topNamedCounts(data.countries, countryLabel);
   const cities = topNamedCounts(data.cities, (key) => key, 24);
   const from = topNamedCounts(data.from);
-  const dayBars = recentDayBars(days, now, 14);
-  const weekBars = recentWeekBars(days, now, 8);
-  const monthBars = recentMonthBars(days, now, 12);
+  const dayBars = recentDayBars(days, now, 14, peopleDays);
+  const weekBars = recentWeekBars(days, now, 8, peopleDays);
+  const monthBars = recentMonthBars(days, now, 12, peopleDays);
   const recent = recentLooks(data.recent);
-  const peopleDays = data.peopleDays || {};
   return {
     today: Number(days[today]) || 0,
     week,
@@ -1085,6 +1101,10 @@ export function looksDashboardPage(summary, members = [], shares = []) {
     li a { color:var(--paper); text-decoration:underline; text-decoration-color:rgba(240,194,122,.35); text-underline-offset:.18em; }
     li a:hover { color: var(--amber-hot); text-decoration-color: var(--amber-hot); }
     li span:last-child { color:var(--amber-hot); font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif; font-size:1.05rem; font-weight:300; text-align:right; min-width:3ch; }
+    li span.looks-counts { display:inline-flex; gap:.75rem; align-items:baseline; justify-content:flex-end; color:inherit; min-width:0; }
+    li span.looks-opens { color:var(--amber-hot); font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif; font-size:1.05rem; font-weight:300; }
+    li span.looks-people { color:var(--paper); font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif; font-size:1.05rem; font-weight:300; }
+    li .looks-count-word { margin-left:.28rem; color:rgba(215,224,232,.62); font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif; font-size:.72rem; font-style:normal; font-weight:300; letter-spacing:.06em; text-transform:uppercase; }
     li .looks-name { color:var(--paper); font-weight:400; }
     .looks-recent-main { display:flex; flex-direction:column; gap:.2rem; min-width:0; }
     .looks-recent-meta { color:rgba(215,224,232,.62); font-size:.88rem; }
@@ -1134,15 +1154,16 @@ export function looksDashboardPage(summary, members = [], shares = []) {
     <p class="note">Each row is one real page open. Newest first — path, city, country, IP, referrer. City is Cloudflare IP geo (~60–80% right; VPN / mobile hubs can miss). Private for you. Open Home in another tab, refresh, and watch a row land.</p>
     <ol>${recentRows}</ol>
     <h2>14 days</h2>
-    <p class="note">Berlin days. Column height ∝ opens.</p>
+    <p class="note">Berlin days. Column height ∝ opens. Upper number is opens. Lower number is people, once that day.</p>
     <ol class="looks-bars" style="${LOOKS_BARS_LIST_STYLE}">${dayBars}</ol>
     <h2>8 weeks</h2>
-    <p class="note">Each column = 7 days.</p>
+    <p class="note">Each column = 7 days. Upper number is opens. Lower number is people, once in those days.</p>
     <ol class="looks-bars" style="${LOOKS_BARS_LIST_STYLE_WIDE}">${weekBars}</ol>
     <h2>12 months</h2>
-    <p class="note">Berlin calendar months. Column height ∝ opens.</p>
+    <p class="note">Berlin calendar months. Column height ∝ opens. Upper number is opens. Lower number is people, once that month.</p>
     <ol class="looks-bars" style="${LOOKS_BARS_LIST_STYLE_WIDE}">${monthBars}</ol>
     <h2>Years</h2>
+    <p class="note">Opens, then people. People are counted once in that year.</p>
     <ol>${yearRows}</ol>
     <h2>Pages</h2>
     <ol>${rows}</ol>
@@ -1240,16 +1261,36 @@ export function looksRecentRows(recent, emptyText) {
     .join('');
 }
 
+function peopleCountWord(count) {
+  return Number(count) === 1 ? 'person' : 'people';
+}
+
+/** Opens stay the amber number. People sit beside them when that row has a count. */
+export function looksCountPair(opens, people) {
+  const opensN = Number(opens) || 0;
+  const peopleN = Number(people) || 0;
+  return (
+    `<span class="looks-counts">` +
+    `<span class="looks-opens">${opensN}<em class="looks-count-word">opens</em></span>` +
+    `<span class="looks-people">${peopleN}<em class="looks-count-word">${peopleCountWord(peopleN)}</em></span>` +
+    `</span>`
+  );
+}
+
 export function looksNamedRows(items, emptyText) {
   const list = Array.isArray(items) ? items : [];
   if (!list.length) {
     return `<li class="empty">${emptyText}</li>`;
   }
   return list
-    .map(
-      (row) =>
-        `<li><span class="looks-name">${escapeHtml(row.name)}</span><span>${Number(row.looks) || 0}</span></li>`,
-    )
+    .map((row) => {
+      const name = `<span class="looks-name">${escapeHtml(row.name)}</span>`;
+      const count =
+        typeof row.people === 'number'
+          ? looksCountPair(row.looks, row.people)
+          : `<span>${Number(row.looks) || 0}</span>`;
+      return `<li>${name}${count}</li>`;
+    })
     .join('');
 }
 
@@ -1301,6 +1342,9 @@ export function looksBarsHtml(bars, emptyText, opts = {}) {
   const numStyle =
     'color:#f0c27a;font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;' +
     'font-weight:300;font-size:0.82rem;letter-spacing:0.02em;font-variant-numeric:tabular-nums;line-height:1';
+  const peopleStyle =
+    'color:#eef3f7;font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;' +
+    'font-weight:300;font-size:0.72rem;letter-spacing:0.02em;font-variant-numeric:tabular-nums;line-height:1';
 
   // Stock-ticker line through bar tops (viewBox 0–100; y=0 is peak).
   // x sits in the middle of each column slot — not stretched edge-to-edge.
@@ -1343,12 +1387,17 @@ export function looksBarsHtml(bars, emptyText, opts = {}) {
       const looks = Number(row.looks) || 0;
       const pct = Math.round((looks / max) * 100);
       const label = escapeHtml(row.label || '—');
+      const people =
+        typeof row.people === 'number'
+          ? `<span class="looks-bar-people" style="${peopleStyle}" title="${Number(row.people) || 0} ${peopleCountWord(row.people)}">${Number(row.people) || 0}</span>`
+          : '';
       const fillStyle =
         `display:block;width:100%;height:${pct}%;min-height:${looks > 0 ? '0.28rem' : '0'};` +
         'border-radius:0;background:rgba(212,163,90,0.38)';
       return (
         `<li class="looks-bar" style="${colStyle}">` +
-        `<span class="looks-bar-num" style="${numStyle}">${looks}</span>` +
+        `<span class="looks-bar-num" style="${numStyle}" title="${looks} opens">${looks}</span>` +
+        people +
         `<span class="looks-bar-track" style="${trackStyle}" aria-hidden="true">` +
         `<span class="looks-bar-fill" style="${fillStyle}"></span>` +
         `</span>` +

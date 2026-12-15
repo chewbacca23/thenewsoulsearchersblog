@@ -25,6 +25,7 @@ import {
   fromSiteHref,
   looksFromRows,
   looksBarsHtml,
+  looksNamedRows,
   recentDayBars,
   recentMonthBars,
   recentWeekBars,
@@ -34,6 +35,7 @@ import {
   trackingSinceLine,
   peopleSinceLine,
   visitorIdFromIp,
+  yearTotals,
   kvLooksStore,
   readLooks,
 } from './page-looks.js';
@@ -143,8 +145,8 @@ describe('summarizeLooks', () => {
     assert.equal(summary.year, 3);
     assert.equal(summary.total, 10);
     assert.deepEqual(summary.years, [
-      { name: '2026', looks: 3 },
-      { name: '2025', looks: 7 },
+      { name: '2026', looks: 3, people: 0 },
+      { name: '2025', looks: 7, people: 0 },
     ]);
     assert.deepEqual(summary.pages[0], { path: '/now', looks: 2 });
     assert.deepEqual(summary.countries[0], { name: 'Germany', looks: 2 });
@@ -282,6 +284,33 @@ describe('recentDayBars and recentWeekBars', () => {
     assert.equal(weekBars.length, 2);
     assert.equal(weekBars.at(-1).looks, 7);
     assert.match(weekBars.at(-1).label, /–/);
+  });
+
+  it('puts distinct people beside the opens on each day, week, and year', () => {
+    const now = new Date('2026-09-04T12:00:00+02:00');
+    const today = berlinDay(now);
+    const visitor = '0123456789abcdef';
+    const peopleDays = {
+      [today]: { [visitor]: 1, abcdef0123456789: 1 },
+      '2026-09-03': { [visitor]: 1 },
+    };
+    const days = { [today]: 5, '2026-09-03': 2 };
+    const dayBars = recentDayBars(days, now, 2, peopleDays);
+    assert.equal(dayBars.at(-1).looks, 5);
+    assert.equal(dayBars.at(-1).people, 2);
+    assert.equal(dayBars.at(-2).people, 1);
+    const weekBars = recentWeekBars(days, now, 1, peopleDays);
+    assert.equal(weekBars[0].looks, 7);
+    assert.equal(weekBars[0].people, 2);
+    const years = yearTotals(days, peopleDays);
+    assert.deepEqual(years, [{ name: '2026', looks: 7, people: 2 }]);
+    const rows = looksNamedRows(years, 'empty');
+    assert.match(rows, /looks-opens">7<em class="looks-count-word">opens<\/em>/);
+    assert.match(rows, /looks-people">2<em class="looks-count-word">people<\/em>/);
+    const html = looksBarsHtml(dayBars, 'empty');
+    assert.match(html, /title="5 opens">5</);
+    assert.match(html, /title="2 people">2</);
+    assert.match(html, /height:100%/);
   });
 });
 

@@ -353,6 +353,40 @@ p {
   min-width: 3ch;
 }
 
+.looks .pages li > span.looks-counts {
+  display: inline-flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: flex-end;
+  color: inherit;
+  min-width: 0;
+}
+
+.looks .pages li span.looks-opens {
+  color: var(--amber-hot);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 300;
+}
+
+.looks .pages li span.looks-people {
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 300;
+}
+
+.looks .pages .looks-count-word {
+  margin-left: 0.28rem;
+  color: rgba(215, 224, 232, 0.62);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .looks .pages a {
   color: var(--paper);
   text-decoration: underline;
@@ -526,6 +560,16 @@ p {
   font-family: var(--font-display);
   font-weight: 300;
   font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.looks .looks-bar-people {
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 0.72rem;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
