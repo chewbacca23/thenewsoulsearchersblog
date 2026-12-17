@@ -120,37 +120,43 @@ const countLabel =
   }
 
   .eyebrow {
-    margin: 0 0 0.35rem;
-    color: #e10600;
-    font-family: Figtree, system-ui, sans-serif;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    margin: 0 0 0.15rem;
+    color: var(--crest-red, #e31b23);
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 300;
+    letter-spacing: 0;
+    line-height: 0.85;
+    text-transform: lowercase;
   }
 
   h1 {
-    margin: 0 0 0.45rem;
+    margin: 0 0 0.55rem;
     color: #111;
-    font-family: Figtree, system-ui, sans-serif;
-    font-size: clamp(1.8rem, 4vw, 2.6rem);
-    font-weight: 760;
-    line-height: 0.98;
-    letter-spacing: -0.04em;
+    font-family: var(--font-display);
+    font-size: clamp(2.35rem, 7vw, 3.55rem);
+    font-weight: 300;
+    line-height: 0.85;
+    letter-spacing: -0.045em;
+    text-transform: uppercase;
   }
 
   .count {
     margin: 0 0 1rem;
     color: #0047bb;
-    font-family: Figtree, system-ui, sans-serif;
-    font-size: 0.95rem;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
   }
 
   .words {
     margin: 0 0 0.85rem;
     max-width: 36rem;
     color: #24180f;
+    font-family: var(--font-body);
+    font-weight: 400;
     font-size: 1.05rem;
     line-height: 1.55;
   }
@@ -169,9 +175,11 @@ const countLabel =
     border-radius: 0;
     background: #e10600;
     color: #f4f1ea;
-    font-family: Figtree, system-ui, sans-serif;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 0.9;
     text-transform: uppercase;
     text-decoration: none;
   }
@@ -182,9 +190,11 @@ const countLabel =
 
   .read {
     color: #111;
-    font-family: Figtree, system-ui, sans-serif;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 0.9;
     text-transform: uppercase;
     text-decoration: none;
   }
