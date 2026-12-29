@@ -5,6 +5,7 @@ import {
   fillHomeDiaInHtml,
   handleFreshHome,
   pointRoadTeaseAtRide,
+  roadRideTease,
   isHomePath,
   mergeStartupPics,
   rideCoverFromData,
@@ -192,6 +193,49 @@ describe('pointRoadTeaseAtRide', () => {
     assert.match(html, /href="https:\/\/escapecollective.com\/women"/);
     assert.match(html, /target="_blank"/);
     assert.equal(html.match(/pulse-tease-item--/g).length, 2);
+  });
+
+  it('blanks the road photo when the newest ride has no cover', () => {
+    const html = pointRoadTeaseAtRide(row, {
+      href: '/stories/cycling-into-2027',
+      title: 'Cycling into 2027',
+      image: '',
+      source: 'Ride',
+    });
+    assert.match(html, /href="\/stories\/cycling-into-2027"/);
+    assert.match(html, /Cycling into 2027/);
+    assert.match(html, /pulse-tease-media--blank/);
+    assert.doesNotMatch(html, /cdn.example\/old.jpg/);
+  });
+});
+
+describe('roadRideTease', () => {
+  it('picks the newest published ride for the home News card', () => {
+    const tease = roadRideTease([
+      {
+        slug: 'something-new',
+        data: {
+          title: 'Something New',
+          headline: 'Something New something Blue, Reef Blue that is.',
+          pubDate: '2026-12-02',
+          cover: '/stories/screenshot-2026-12-02-at-23.11.59.png',
+          draft: false,
+        },
+      },
+      {
+        slug: 'cycling-into-2027',
+        data: {
+          title: 'Cycling into 2027',
+          headline: 'Cycling into 2027',
+          pubDate: '2026-12-29',
+          draft: false,
+        },
+      },
+    ]);
+    assert.equal(tease.href, '/stories/cycling-into-2027');
+    assert.equal(tease.title, 'Cycling into 2027');
+    assert.equal(tease.image, '');
+    assert.equal(tease.source, 'Ride');
   });
 });
 

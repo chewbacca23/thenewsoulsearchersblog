@@ -234,16 +234,20 @@ export function startupPicsFrom(rides, settings = {}, baked = []) {
   return mergeStartupPics([...baked, ...cmsSlides(settings.heroSlides)], sortRideCovers(rides));
 }
 
-/** The road card on the home thin-tire row. Newest Cervélo ride, not a news link. */
+/** The road card on the home thin-tire row. Newest published ride, not a news link. */
 export function roadRideTease(rides) {
-  const ride = (Array.isArray(rides) ? rides : []).find(
-    (entry) => entry?.slug === 'something-new' && entry.data?.draft !== true,
-  );
+  const ride = [...(Array.isArray(rides) ? rides : [])]
+    .filter((entry) => SAFE_SLUG.test(String(entry?.slug || '')) && entry.data?.draft !== true)
+    .sort((a, b) => {
+      const byDate = rideDateValue(b.data) - rideDateValue(a.data);
+      if (byDate !== 0) return byDate;
+      return String(a.slug || '').localeCompare(String(b.slug || ''));
+    })[0];
   if (!ride) return null;
   const title = String(ride.data?.headline || ride.data?.title || '').trim();
   if (!title) return null;
   return {
-    href: '/stories/something-new',
+    href: `/stories/${ride.slug}`,
     title,
     image: rideCoverFromData(ride.data),
     source: 'Ride',
@@ -271,6 +275,11 @@ export function pointRoadTeaseAtRide(html, ride) {
     .replace(/\s+rel="noopener noreferrer"/g, '');
   if (ride.image) {
     block = block.replace(/(<img\b[^>]*\bsrc=")[^"]*(")/i, `$1${escapeHtml(ride.image)}$2`);
+  } else {
+    block = block.replace(
+      /<a\b[^>]*\bclass="[^"]*\bpulse-tease-media\b[^"]*"[^>]*>[\s\S]*?<\/a>/i,
+      '<span class="pulse-tease-media pulse-tease-media--blank" aria-hidden="true"></span>',
+    );
   }
   block = block.replace(
     /(<a\b[^>]*\bclass="[^"]*\bpulse-tease-title\b[^"]*"[^>]*>)[\s\S]*?(<\/a>)/i,

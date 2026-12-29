@@ -24,7 +24,7 @@ const ridesNewest = newestFirst(
   (story) => story.data.pubDate,
   (a, b) => (b.data.order ?? 0) - (a.data.order ?? 0),
 );
-const roadRide = stories.find((story) => story.id === 'something-new' && !story.data.draft);
+const roadRide = ridesNewest[0];
 
 // Newest ride cover first. A seventh ride drops the oldest cover off the dia.
 const rideCovers = ridesNewest
