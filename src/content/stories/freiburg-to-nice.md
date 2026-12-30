@@ -29,3 +29,5 @@ On day ten we roll into Nice a bit tired, a bit sunburnt and extremely smug. The
 After that: four days of doing absolutely nothing by the sea, before we fly or take the train home, with a tan line shaped like a jersey and stories that get better every time we tell them.
 
 If that sounds like your kind of week, there is room for a few more. [Say you are in](/spring).
+
+Until May the Montecruz takes the winter weeks. [The warm-up](/warmup).

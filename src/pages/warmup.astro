@@ -1,0 +1,174 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../site.config';
+import { SPRING_DEPARTURE_LABEL } from '../lib/spring-departure';
+
+// Photos land here when Henrik sends them. Leave the list empty until then.
+const photos: { src: string; alt: string }[] = [];
+---
+
+<BaseLayout
+  title="Warm-up"
+  description={`From January the Montecruz goes out, about 300 to 500 km a week, cold included, to warm the legs for Freiburg, ${SPRING_DEPARTURE_LABEL}.`}
+>
+  <section class="section">
+    <div class="site-shell warmup">
+      <p class="eyebrow">Winter into spring</p>
+      <h1 class="section-title">Warm the legs</h1>
+      <p class="section-lead">
+        From January the Montecruz goes out. About 300 to 500 km a week, cold included.
+        Freiburg is {SPRING_DEPARTURE_LABEL}.
+      </p>
+
+      <ul class="facts">
+        <li><strong>Jan</strong> the weeks begin</li>
+        <li><strong>300–500</strong> km each week</li>
+        <li><strong>Cold</strong> still counts</li>
+        <li><strong>May</strong> Freiburg, {SPRING_DEPARTURE_LABEL}</li>
+      </ul>
+
+      <div class="prose">
+        <p>
+          The year turns, and the legs get a quiet job. From January I ride the Montecruz,
+          the red bike that already knows me. About 300 to 500 kilometres each week, including
+          when it is cold. That is the warm-up for the Freiburg ride, {SPRING_DEPARTURE_LABEL}.
+        </p>
+        <p>
+          The Cervélo waits. The Montecruz takes the cold weeks, one after another, until
+          Freiburg.
+        </p>
+        <p>
+          When the photos come, they land here.
+        </p>
+        <p>
+          <a href="/spring">Spring, Freiburg to Nice</a>
+          {' · '}
+          <a href="/stories/freiburg-to-nice">Read the ride</a>
+        </p>
+      </div>
+
+      <section class="photos" aria-label="Warm-up photos">
+        <p class="eyebrow">Photos</p>
+        <h2>The pictures come later</h2>
+        {
+          photos.length > 0 ? (
+            <ul class="photo-grid">
+              {photos.map((photo) => (
+                <li>
+                  <img src={photo.src} alt={photo.alt} width="1200" height="900" loading="lazy" decoding="async" />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div class="awaiting">
+              <img src={site.logo} alt="" width="56" height="71" />
+              <p class="awaiting-kicker">Photo coming</p>
+              <p>This is the place for the warm-up pictures. They go up when I send them.</p>
+            </div>
+          )
+        }
+      </section>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .warmup {
+    max-width: 44rem;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin: 0 0 2.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .facts li {
+    margin: 0;
+    padding: 1rem 1rem 0.9rem;
+    border: 1px solid rgba(215, 224, 232, 0.1);
+    border-radius: 1rem;
+    background: rgba(18, 26, 34, 0.45);
+    color: rgba(215, 224, 232, 0.72);
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+
+  .facts strong {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 0.95;
+    color: var(--paper);
+  }
+
+  .photos {
+    margin-top: 3rem;
+  }
+
+  .photos h2 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.7rem, 3vw, 2.3rem);
+    font-weight: 400;
+  }
+
+  .awaiting {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.55rem;
+    min-height: 16rem;
+    padding: 2rem 1.25rem;
+    border: 1px dashed rgba(215, 224, 232, 0.22);
+    border-radius: 1.15rem;
+    background: linear-gradient(180deg, #121820 0%, #1b2530 100%);
+    text-align: center;
+  }
+
+  .awaiting img {
+    width: 3.5rem;
+    height: auto;
+    opacity: 0.32;
+  }
+
+  .awaiting-kicker {
+    margin: 0;
+    color: rgba(215, 224, 232, 0.5);
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .awaiting p:last-child {
+    margin: 0;
+    max-width: 22rem;
+    color: rgba(215, 224, 232, 0.62);
+  }
+
+  .photo-grid {
+    display: grid;
+    gap: 0.85rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .photo-grid img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 0.9rem;
+  }
+
+  @media (max-width: 800px) {
+    .facts {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
