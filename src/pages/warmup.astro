@@ -2,9 +2,19 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { site } from '../site.config';
 import { SPRING_DEPARTURE_LABEL } from '../lib/spring-departure';
+import {
+  WEEK_AIM_MAX,
+  WEEK_AIM_MIN,
+  WARMUP_END,
+  WARMUP_START,
+  formatDayLabel,
+  formatWeekLabel,
+  warmupWeeks,
+} from '../../cloudflare/warmup-km.js';
 
 // Photos land here when Henrik sends them. Leave the list empty until then.
 const photos: { src: string; alt: string }[] = [];
+const weeks = warmupWeeks();
 ---
 
 <BaseLayout
@@ -47,6 +57,70 @@ const photos: { src: string; alt: string }[] = [];
         </p>
       </div>
 
+      <section class="km-log" aria-label="Warm-up kilometres" data-warmup-km>
+        <p class="eyebrow">Kilometres</p>
+        <h2>The weeks from 4 January</h2>
+        <p class="km-lead">
+          Each week starts at zero. A day stays empty until I type the kilometres from the
+          Wahoo. The aim is {WEEK_AIM_MIN} to {WEEK_AIM_MAX} km.
+        </p>
+
+        <form class="km-form" data-warmup-form hidden>
+          <p class="km-form-kicker">Add a day</p>
+          <label>
+            <span>Day</span>
+            <input
+              type="date"
+              name="date"
+              min={WARMUP_START}
+              max={WARMUP_END}
+              required
+            />
+          </label>
+          <label>
+            <span>Kilometres</span>
+            <input
+              type="number"
+              name="km"
+              min="0"
+              max="400"
+              step="0.1"
+              inputmode="decimal"
+              required
+              placeholder="0"
+            />
+          </label>
+          <button class="btn btn-primary" type="submit">Save that day</button>
+          <p class="km-status" data-warmup-status hidden></p>
+        </form>
+
+        <ol class="km-weeks">
+          {
+            weeks.map((week) => (
+              <li class="km-week" data-week-start={week.start} data-week-days={week.days.join(',')}>
+                <div class="km-week-head">
+                  <h3>{formatWeekLabel(week)}</h3>
+                  <p class="km-week-total" data-week-total>
+                    0 km · aim {WEEK_AIM_MIN}–{WEEK_AIM_MAX}
+                  </p>
+                </div>
+                <p class="km-week-empty" data-week-empty>
+                  No kilometres entered yet.
+                </p>
+                <ol class="km-days" data-week-list hidden>
+                  {week.days.map((day) => (
+                    <li data-day={day}>
+                      <span>{formatDayLabel(day)}</span>
+                      <strong data-day-km>0 km</strong>
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
       <section class="photos" aria-label="Warm-up photos">
         <p class="eyebrow">Photos</p>
         <h2>The pictures come later</h2>
@@ -71,6 +145,107 @@ const photos: { src: string; alt: string }[] = [];
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  const root = document.querySelector('[data-warmup-km]');
+  if (root) {
+    const form = root.querySelector('[data-warmup-form]');
+    const status = root.querySelector('[data-warmup-status]');
+    const dateInput = form instanceof HTMLFormElement ? form.querySelector('input[name="date"]') : null;
+
+    function berlinToday() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Berlin',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(new Date());
+      const get = (type: string) => parts.find((part) => part.type === type)?.value || '01';
+      return `${get('year')}-${get('month')}-${get('day')}`;
+    }
+
+    function showStatus(text: string) {
+      if (!(status instanceof HTMLElement)) return;
+      status.hidden = !text;
+      status.textContent = text;
+    }
+
+    function renderDays(days: Record<string, number>) {
+      root.querySelectorAll('.km-week').forEach((week) => {
+        const list = week.querySelector('[data-week-list]');
+        const empty = week.querySelector('[data-week-empty]');
+        const totalEl = week.querySelector('[data-week-total]');
+        const dayIds = String(week.getAttribute('data-week-days') || '')
+          .split(',')
+          .filter(Boolean);
+        const entered = dayIds.some((day) => Object.prototype.hasOwnProperty.call(days, day));
+        let total = 0;
+        dayIds.forEach((day) => {
+          const row = week.querySelector(`[data-day="${day}"]`);
+          const kmEl = row?.querySelector('[data-day-km]');
+          const value = Object.prototype.hasOwnProperty.call(days, day) ? Number(days[day]) : 0;
+          total += Number.isFinite(value) ? value : 0;
+          if (kmEl) kmEl.textContent = `${Number.isFinite(value) ? value : 0} km`;
+        });
+        if (list instanceof HTMLElement) list.hidden = !entered;
+        if (empty instanceof HTMLElement) empty.hidden = entered;
+        if (totalEl) {
+          totalEl.textContent = entered
+            ? `${Math.round(total * 10) / 10} km · aim 300–500`
+            : '0 km · aim 300–500';
+        }
+      });
+    }
+
+    async function loadLog() {
+      try {
+        const res = await fetch('/api/warmup-km', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (!data || !data.ok) return;
+        renderDays(data.days && typeof data.days === 'object' ? data.days : {});
+        if (form instanceof HTMLFormElement) {
+          form.hidden = !data.canEdit;
+          if (data.canEdit && dateInput instanceof HTMLInputElement && !dateInput.value) {
+            const today = berlinToday();
+            dateInput.value = today >= '2027-01-04' && today <= '2027-04-30' ? today : '2027-01-04';
+          }
+        }
+      } catch {
+        /* Static empty weeks stay as they are. */
+      }
+    }
+
+    if (form instanceof HTMLFormElement) {
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const payload = new FormData(form);
+        showStatus('Saving…');
+        try {
+          const res = await fetch('/api/warmup-km', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              date: String(payload.get('date') || ''),
+              km: String(payload.get('km') || ''),
+            }),
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            showStatus((data && data.error) || 'Could not save that day.');
+            return;
+          }
+          renderDays(data.days && typeof data.days === 'object' ? data.days : {});
+          showStatus('Saved.');
+        } catch {
+          showStatus('Could not save that day just now.');
+        }
+      });
+    }
+
+    loadLog();
+  }
+</script>
 
 <style>
   .warmup {
@@ -105,6 +280,131 @@ const photos: { src: string; alt: string }[] = [];
     font-weight: 400;
     letter-spacing: 0;
     line-height: 0.95;
+    color: var(--paper);
+  }
+
+  .km-log {
+    margin: 0 0 3rem;
+  }
+
+  .km-log h2 {
+    margin: 0 0 0.7rem;
+    font-size: clamp(1.7rem, 3vw, 2.3rem);
+    font-weight: 400;
+  }
+
+  .km-lead {
+    margin: 0 0 1.4rem;
+    color: rgba(215, 224, 232, 0.72);
+  }
+
+  .km-form {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1.5rem;
+    padding: 1rem 1rem 1.1rem;
+    border: 1px solid rgba(215, 224, 232, 0.12);
+    border-radius: 1rem;
+    background: rgba(18, 26, 34, 0.45);
+  }
+
+  .km-form[hidden],
+  .km-days[hidden],
+  .km-status[hidden] {
+    display: none;
+  }
+
+  .km-form-kicker {
+    margin: 0;
+    color: rgba(215, 224, 232, 0.55);
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .km-form label {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .km-form span {
+    color: rgba(215, 224, 232, 0.7);
+    font-size: 0.92rem;
+  }
+
+  .km-form input {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid rgba(215, 224, 232, 0.16);
+    border-radius: 0.7rem;
+    background: #121820;
+    color: var(--paper);
+    font: inherit;
+  }
+
+  .km-status {
+    margin: 0;
+    color: rgba(215, 224, 232, 0.7);
+  }
+
+  .km-weeks {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .km-week {
+    padding: 1rem 1rem 0.95rem;
+    border: 1px solid rgba(215, 224, 232, 0.1);
+    border-radius: 1rem;
+    background: rgba(18, 26, 34, 0.45);
+  }
+
+  .km-week-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: baseline;
+  }
+
+  .km-week h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 400;
+    color: var(--paper);
+  }
+
+  .km-week-total {
+    margin: 0;
+    color: rgba(215, 224, 232, 0.62);
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .km-week-empty {
+    margin: 0.45rem 0 0;
+    color: rgba(215, 224, 232, 0.5);
+  }
+
+  .km-days {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.7rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .km-days li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    color: rgba(215, 224, 232, 0.72);
+  }
+
+  .km-days strong {
+    font-weight: 400;
     color: var(--paper);
   }
 
@@ -169,6 +469,11 @@ const photos: { src: string; alt: string }[] = [];
   @media (max-width: 800px) {
     .facts {
       grid-template-columns: 1fr 1fr;
+    }
+
+    .km-week-head {
+      flex-direction: column;
+      gap: 0.2rem;
     }
   }
 </style>
