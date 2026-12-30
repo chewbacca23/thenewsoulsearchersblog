@@ -45,6 +45,7 @@ import { handleSpringRequest } from './spring-riders.js';
 import { handlePostcardSharesRequest } from './postcard-shares.js';
 import { handleStoodPlacesRequest } from './stood-places.js';
 import { handleWeekStandRequest } from './week-stand.js';
+import { handleWarmupKmRequest } from './warmup-km.js';
 import {
   applyPulseToAsset,
   handlePulseRequest,
@@ -607,6 +608,9 @@ export default {
 
       const weekStand = await handleWeekStandRequest(request, env);
       if (weekStand) return weekStand;
+
+      const warmupKm = await handleWarmupKmRequest(request, env);
+      if (warmupKm) return warmupKm;
 
       const hooks = await handleHooksRequest(request, env);
       if (hooks) return hooks;
