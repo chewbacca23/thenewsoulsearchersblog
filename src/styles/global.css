@@ -646,7 +646,32 @@ p {
   font-size: calc(var(--flap) * 1.55);
   font-weight: 700;
   line-height: 1;
-  color: #f4efe4;
+  color: var(--looks-fig, #f4efe4);
+}
+
+.looks .looks-bay:has([data-looks='today']),
+.looks .looks-bay:has([data-people='today']) {
+  --looks-fig: #f0c27a;
+}
+
+.looks .looks-bay:has([data-looks='week']),
+.looks .looks-bay:has([data-people='week']) {
+  --looks-fig: #7ed0e0;
+}
+
+.looks .looks-bay:has([data-looks='month']),
+.looks .looks-bay:has([data-people='month']) {
+  --looks-fig: #9ad48a;
+}
+
+.looks .looks-bay:has([data-looks='year']),
+.looks .looks-bay:has([data-people='year']) {
+  --looks-fig: #f0a0b8;
+}
+
+.looks .looks-bay:has([data-looks='total']),
+.looks .looks-bay:has([data-people='total']) {
+  --looks-fig: #c9b6ff;
 }
 
 .looks .flap-top .flap-glyph {

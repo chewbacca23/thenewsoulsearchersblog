@@ -404,12 +404,37 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
     letter-spacing: 0.12em;
     text-transform: uppercase;
     text-align: center;
-    color: rgba(238, 243, 247, 0.62);
+    color: var(--looks-fig, rgba(238, 243, 247, 0.62));
+  }
+
+  .looks-bay:has([data-looks='today']),
+  .looks-bay:has([data-people='today']) {
+    --looks-fig: #f0c27a;
+  }
+
+  .looks-bay:has([data-looks='week']),
+  .looks-bay:has([data-people='week']) {
+    --looks-fig: #7ed0e0;
+  }
+
+  .looks-bay:has([data-looks='month']),
+  .looks-bay:has([data-people='month']) {
+    --looks-fig: #9ad48a;
+  }
+
+  .looks-bay:has([data-looks='year']),
+  .looks-bay:has([data-people='year']) {
+    --looks-fig: #f0a0b8;
+  }
+
+  .looks-bay:has([data-looks='total']),
+  .looks-bay:has([data-people='total']) {
+    --looks-fig: #c9b6ff;
   }
 
   .card-num {
     margin: 0;
-    color: #f4efe4;
+    color: var(--looks-fig, #f4efe4);
     font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
     font-size: 1.25rem;
     font-weight: 700;

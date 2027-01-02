@@ -841,6 +841,12 @@ describe('looksDashboardPage', () => {
     assert.match(html, /looks-board/);
     assert.match(html, /flap-digit/);
     assert.match(html, /looks-board-mark">Opens</);
+    assert.match(html, /--looks-fig:#f0c27a/);
+    assert.match(html, /--looks-fig:#7ed0e0/);
+    assert.match(html, /--looks-fig:#9ad48a/);
+    assert.match(html, /--looks-fig:#f0a0b8/);
+    assert.match(html, /--looks-fig:#c9b6ff/);
+    assert.match(html, /replace\(\/\[\^\\d\]\/g/);
     assert.doesNotMatch(html, /Until Freiburg/);
     assert.doesNotMatch(html, /LOOKS TERMINAL/);
     assert.match(html, /<h2>12 months<\/h2>/);
