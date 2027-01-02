@@ -1069,31 +1069,31 @@ export function looksDashboardPage(summary, members = [], shares = []) {
       font-family: "Sofia Sans Condensed", "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; }
     a { color: inherit; }
     a:hover { color: var(--amber-hot); }
-    .site-shell { width: min(46rem, calc(100% - 2rem)); margin: 0 auto; padding: 2.5rem 0 4rem; font-variant-numeric: tabular-nums lining-nums; }
+    .site-shell { width: min(52rem, calc(100% - 2rem)); margin: 0 auto; padding: 2.5rem 0 4rem; font-variant-numeric: tabular-nums lining-nums; }
     .eyebrow { margin:0 0 .4rem; letter-spacing:.16em; text-transform:uppercase; font-size:.78rem; color:var(--amber); font-weight:700; }
     h1 { margin:0 0 .75rem; font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif; font-weight:300; font-size: clamp(2rem, 4vw, 2.8rem); color:var(--paper); }
     .lead { margin:0 0 1.75rem; color:rgba(215,224,232,.72); }
-    .looks-board { --crt:#ffb000; --crt-dim:#c47a00; --crt-bg:#070904; margin:0 0 2.25rem; position:relative; isolation:isolate; overflow:hidden; padding:.95rem .85rem 1.1rem; border-radius:.35rem; border:3px solid #2a2a22; background:radial-gradient(ellipse 90% 70% at 50% 40%,rgba(255,176,0,.07),transparent 70%),var(--crt-bg); box-shadow:inset 0 0 0 1px #111,inset 0 0 40px rgba(0,0,0,.85),0 0 18px rgba(255,176,0,.08); }
-    .looks-board::before { content:""; position:absolute; inset:0; z-index:3; pointer-events:none; background:repeating-linear-gradient(to bottom,rgba(0,0,0,.18) 0,rgba(0,0,0,.18) 1px,transparent 1px,transparent 3px); opacity:.55; }
-    .looks-board::after { content:""; position:absolute; inset:0; z-index:4; pointer-events:none; background:radial-gradient(ellipse 75% 65% at 50% 45%,transparent 40%,rgba(0,0,0,.55) 100%); }
-    .looks-board-mark { position:relative; z-index:2; margin:0 0 .85rem; color:var(--crt); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:.78rem; font-weight:700; letter-spacing:.22em; text-transform:uppercase; text-align:center; text-shadow:0 0 8px rgba(255,176,0,.55); }
-    .looks-board-row { position:relative; z-index:2; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.55rem; }
-    @media (max-width:719px) { .looks-board-row { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    .looks-bay { display:flex; flex-direction:column; align-items:center; gap:.45rem; min-width:0; overflow:hidden; }
-    .looks-bay-label { margin:0; color:var(--crt-dim); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:.6rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; text-align:center; text-shadow:0 0 6px rgba(255,176,0,.25); }
-    .card-num { margin:0; max-width:100%; overflow:hidden; color:var(--crt); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:1.25rem; font-weight:700; line-height:1; }
-    .looks-since { position:relative; z-index:2; margin:.75rem 0 0; color:var(--crt-dim); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:.72rem; letter-spacing:.02em; text-align:center; text-shadow:0 0 6px rgba(255,176,0,.25); }
+    .looks-board { margin:0 0 2.25rem; padding:1.15rem 1rem 1.25rem; background:#070605; color:#f4efe4; }
+    .looks-board-mark { margin:0; font-size:.75rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; text-align:center; color:var(--amber-hot); }
+    .looks-since { margin:.25rem 0 0; color:rgba(238,243,247,.78); text-align:center; }
     .looks-since:empty { display:none; }
-    .looks-people-mark { margin-top:1.15rem; }
-    .card-num.is-solari { display:flex; justify-content:center; }
-    .solari-row { display:inline-flex; gap:3px; align-items:center; justify-content:center; max-width:100%; }
-    .solari-flap { position:relative; flex:0 0 auto; width:22px; height:34px; display:inline-flex; align-items:center; justify-content:center; border-radius:2px; border:1px solid rgba(255,176,0,.18); background:linear-gradient(180deg,#12180c 0%,#0a0e06 48%,#050703 52%,#0c1208 100%); box-shadow:inset 0 1px 0 rgba(255,176,0,.08),inset 0 -1px 0 rgba(0,0,0,.7),0 0 6px rgba(255,176,0,.12); overflow:hidden; perspective:240px; }
-    .solari-flap::after { content:""; position:absolute; left:0; right:0; top:50%; z-index:2; height:2px; margin-top:-1px; background:rgba(0,0,0,.92); pointer-events:none; }
-    .solari-flap-text { position:relative; z-index:1; color:var(--crt); font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:18px; font-weight:700; line-height:1; text-shadow:0 0 6px rgba(255,176,0,.65); transform-origin:50% 50%; }
-    .solari-flap.is-flipping .solari-flap-text { animation:solari-tick .3s ease-in-out; }
-    @keyframes solari-tick { 0%{transform:rotateX(0)} 45%{transform:rotateX(-90deg)} 55%{transform:rotateX(-90deg)} 100%{transform:rotateX(0)} }
-    @media (max-width:719px) { .solari-flap{width:18px;height:28px} .solari-flap-text{font-size:15px} }
-    @media (prefers-reduced-motion:reduce) { .solari-flap.is-flipping .solari-flap-text{animation:none} }
+    .looks-people-mark { margin-top:1.35rem; }
+    .looks-board-row { display:flex; flex-wrap:wrap; justify-content:center; gap:.7rem .95rem; margin:.65rem 0 0; }
+    .looks-bay { display:flex; flex-direction:column; align-items:center; min-width:0; }
+    .looks-bay-label { margin:.32rem 0 0; font-size:.68rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; text-align:center; color:rgba(238,243,247,.62); }
+    .card-num { margin:0; color:#f4efe4; font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:1.25rem; font-weight:700; line-height:1; }
+    .card-num.is-flap { display:flex; justify-content:center; }
+    .flap-row { display:flex; gap:.18rem; }
+    .flap-digit { --flap:1.45rem; position:relative; display:block; width:var(--flap); height:calc(var(--flap) * 2); background:#070605; }
+    .flap-half { position:absolute; left:0; width:100%; height:calc(50% - 1.5px); overflow:hidden; }
+    .flap-top { top:0; border-radius:.16rem .16rem .04rem .04rem; background:linear-gradient(180deg,#3a3228 0%,#241e18 100%); }
+    .flap-bot { bottom:0; border-radius:.04rem .04rem .16rem .16rem; background:linear-gradient(180deg,#1a1612 0%,#0c0a08 100%); }
+    .flap-leaf { z-index:3; transform-origin:center bottom; visibility:hidden; box-shadow:0 .35rem .45rem rgba(0,0,0,.35); }
+    .flap-hinge { position:absolute; left:0; right:0; top:50%; z-index:5; height:3px; margin-top:-1.5px; background:#000; pointer-events:none; }
+    .flap-glyph { position:absolute; left:0; width:100%; height:200%; display:flex; align-items:center; justify-content:center; font-family:"Courier New","Lucida Console",ui-monospace,monospace; font-size:calc(var(--flap) * 1.55); font-weight:700; line-height:1; color:#f4efe4; }
+    .flap-top .flap-glyph { top:0; }
+    .flap-bot .flap-glyph { bottom:0; }
+    @media (max-width:719px) { .flap-digit { --flap:1.15rem; } .looks-board-row { gap:.55rem .7rem; } }
     h2 { margin:2.35rem 0 .55rem; padding:0; font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif; font-size:1.15rem; font-weight:300; letter-spacing:.06em; text-transform:uppercase; }
     ol { margin:0; padding:0; list-style:none; border:1px solid rgba(215,224,232,.14); border-radius:0; overflow:hidden; background:rgba(8,12,17,.4); }
     li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:1rem; align-items:baseline; padding:.72rem .95rem; border-top:1px solid rgba(215,224,232,.09); font-variant-numeric:tabular-nums; }
@@ -1131,24 +1131,24 @@ export function looksDashboardPage(summary, members = [], shares = []) {
     <h1>Looks</h1>
     <p class="lead">Opens per page, day, week, and month — Berlin calendar. No names. Private for you.</p>
     <div class="looks-board" role="group" aria-label="Summary counts">
-      <p class="looks-board-mark" aria-hidden="true">◇ LOOKS TERMINAL · BERLIN ◇</p>
-      <div class="looks-board-row">
-        <article class="looks-bay"><p class="looks-bay-label">Today</p><p class="card-num" data-looks="today">${today}</p></article>
-        <article class="looks-bay"><p class="looks-bay-label">7 days</p><p class="card-num" data-looks="week">${week}</p></article>
-        <article class="looks-bay"><p class="looks-bay-label">Month</p><p class="card-num" data-looks="month">${month}</p></article>
-        <article class="looks-bay"><p class="looks-bay-label">Year</p><p class="card-num" data-looks="year">${year}</p></article>
-        <article class="looks-bay"><p class="looks-bay-label">Total</p><p class="card-num" data-looks="total">${total}</p></article>
-      </div>
+      <p class="looks-board-mark">Opens</p>
       <p class="looks-since" data-looks-since>${since}</p>
-      <p class="looks-board-mark looks-people-mark">People · once per window</p>
-      <div class="looks-board-row" role="group" aria-label="People">
-        <article class="looks-bay"><p class="looks-bay-label">Today</p><p class="card-num" data-people="today">${peopleToday}</p></article>
-        <article class="looks-bay"><p class="looks-bay-label">7 days</p><p class="card-num" data-people="week">${peopleWeek}</p></article>
-        <article class="looks-bay"><p class="looks-bay-label">Month</p><p class="card-num" data-people="month">${peopleMonth}</p></article>
-        <article class="looks-bay"><p class="looks-bay-label">Year</p><p class="card-num" data-people="year">${peopleYear}</p></article>
-        <article class="looks-bay"><p class="looks-bay-label">Total</p><p class="card-num" data-people="total">${peopleTotal}</p></article>
+      <div class="looks-board-row">
+        <article class="looks-bay"><p class="card-num" data-looks="today">${today}</p><p class="looks-bay-label">Today</p></article>
+        <article class="looks-bay"><p class="card-num" data-looks="week">${week}</p><p class="looks-bay-label">7 days</p></article>
+        <article class="looks-bay"><p class="card-num" data-looks="month">${month}</p><p class="looks-bay-label">Month</p></article>
+        <article class="looks-bay"><p class="card-num" data-looks="year">${year}</p><p class="looks-bay-label">Year</p></article>
+        <article class="looks-bay"><p class="card-num" data-looks="total">${total}</p><p class="looks-bay-label">Total</p></article>
       </div>
+      <p class="looks-board-mark looks-people-mark">People · once per window</p>
       <p class="looks-since" data-people-since>${peopleSince}</p>
+      <div class="looks-board-row" role="group" aria-label="People">
+        <article class="looks-bay"><p class="card-num" data-people="today">${peopleToday}</p><p class="looks-bay-label">Today</p></article>
+        <article class="looks-bay"><p class="card-num" data-people="week">${peopleWeek}</p><p class="looks-bay-label">7 days</p></article>
+        <article class="looks-bay"><p class="card-num" data-people="month">${peopleMonth}</p><p class="looks-bay-label">Month</p></article>
+        <article class="looks-bay"><p class="card-num" data-people="year">${peopleYear}</p><p class="looks-bay-label">Year</p></article>
+        <article class="looks-bay"><p class="card-num" data-people="total">${peopleTotal}</p><p class="looks-bay-label">Total</p></article>
+      </div>
     </div>
     <h2>Latest opens <span>${Array.isArray(summary?.recent) ? summary.recent.length : 0}</span></h2>
     <p class="note">Each row is one real page open. Newest first — path, city, country, IP, referrer. City is Cloudflare IP geo (~60–80% right; VPN / mobile hubs can miss). Private for you. Open Home in another tab, refresh, and watch a row land.</p>
@@ -1184,7 +1184,7 @@ export function looksDashboardPage(summary, members = [], shares = []) {
     <p class="back"><a href="/">← Home</a> · <a href="/admin/">Editor</a></p>
   </main>
   <script>
-  (function(){var D='0123456789',reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;function parseTarget(raw){var t=String(raw||'').trim();if(!t||t==='—'||t==='-'||t==='–')return null;var d=t.replace(/[^\\d]/g,'');if(!d)return null;return (d.replace(/^0+(?=\\d)/,'')||'0').slice(0,5);}function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}function flapHtml(ch){return '<span class="solari-flap" aria-hidden="true"><span class="solari-flap-text">'+ch+'</span></span>';}async function flipTo(flap,toCh){var text=flap.querySelector('.solari-flap-text');if(!text)return;if(reduce){text.textContent=toCh;return;}flap.classList.remove('is-flipping');void flap.offsetWidth;flap.classList.add('is-flipping');await wait(140);text.textContent=toCh;await wait(160);flap.classList.remove('is-flipping');}async function runFlap(flap,finalCh,delay){await wait(delay);var text=flap.querySelector('.solari-flap-text');if(!text)return;if(reduce||finalCh==='—'){text.textContent=finalCh;return;}var spins=3+Math.floor(Math.random()*3);for(var i=0;i<spins;i++){var next=i===spins-1?finalCh:D[Math.floor(Math.random()*10)];await flipTo(flap,next);}if(text.textContent!==finalCh)await flipTo(flap,finalCh);}function mount(el){if(!el||el.dataset.flapReady==='1'||!el.classList.contains('card-num'))return;var target=parseTarget(el.textContent);var chars=target?target.split(''):['—'];el.dataset.flapReady='1';el.setAttribute('aria-label',target||'—');el.classList.add('is-solari');el.innerHTML='<span class="solari-row">'+chars.map(flapHtml).join('')+'</span>';el.querySelectorAll('.solari-flap').forEach(function(flap,i){runFlap(flap,chars[i],60+i*90);});}document.querySelectorAll('.card-num[data-looks], .card-num[data-people]').forEach(mount);})();
+  (function(){if(window.__looksFlaps)return;window.__looksFlaps=true;function half(which){var el=document.createElement('span');el.className='flap-half flap-'+which;var glyph=document.createElement('span');glyph.className='flap-glyph';el.appendChild(glyph);return el;}function makeDigit(){var digit=document.createElement('span');digit.className='flap-digit';digit.setAttribute('aria-hidden','true');var top=half('top');top.classList.add('flap-back');var bot=half('bot');var leaf=half('top');leaf.classList.add('flap-leaf');var hinge=document.createElement('span');hinge.className='flap-hinge';digit.appendChild(top);digit.appendChild(bot);digit.appendChild(leaf);digit.appendChild(hinge);return digit;}function writeNum(el,value){var glyph=el.querySelector('.flap-glyph');if(glyph)glyph.textContent=value;}function paintStatic(digit,value){var leaf=digit.querySelector('.flap-leaf');writeNum(digit.querySelector('.flap-back'),value);writeNum(digit.querySelector('.flap-bot'),value);writeNum(leaf,value);leaf.style.visibility='hidden';leaf.style.transform='none';digit.setAttribute('data-n',value);}function parseTarget(raw){var t=String(raw||'').trim();if(!t||t==='—'||t==='-'||t==='–')return '—';var d=t.replace(/[^\d]/g,'');if(!d)return '—';return d.replace(/^0+(?=\d)/,'')||'0';}function mount(el){if(!el||el.dataset.flapReady==='1'||!el.classList.contains('card-num'))return;var target=parseTarget(el.textContent);el.dataset.flapReady='1';el.setAttribute('aria-label',target);el.classList.add('is-flap');var row=document.createElement('span');row.className='flap-row';for(var i=0;i<target.length;i++){var digit=makeDigit();paintStatic(digit,target.charAt(i));row.appendChild(digit);}el.textContent='';el.appendChild(row);}document.querySelectorAll('.card-num[data-looks], .card-num[data-people]').forEach(mount);})();
   </script>
 </body>
 </html>`,

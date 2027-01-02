@@ -839,6 +839,10 @@ describe('looksDashboardPage', () => {
     assert.match(html, /looks-bay-label">Month</);
     assert.match(html, /looks-bay-label">Year</);
     assert.match(html, /looks-board/);
+    assert.match(html, /flap-digit/);
+    assert.match(html, /looks-board-mark">Opens</);
+    assert.doesNotMatch(html, /Until Freiburg/);
+    assert.doesNotMatch(html, /LOOKS TERMINAL/);
     assert.match(html, /<h2>12 months<\/h2>/);
     assert.match(html, /<h2>Years<\/h2>/);
     assert.match(html, /<h2>Cities<\/h2>/);

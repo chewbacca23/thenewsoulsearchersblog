@@ -580,6 +580,93 @@ p {
   color: rgba(215, 224, 232, 0.62);
 }
 
+/* Split-flap figures on the private looks desk, same stripe as the spring countdown. */
+.looks .flap-row {
+  display: flex;
+  gap: 0.18rem;
+}
+
+.looks .flap-digit {
+  --flap: 1.45rem;
+  position: relative;
+  display: block;
+  width: var(--flap);
+  height: calc(var(--flap) * 2);
+  background: #070605;
+}
+
+.looks .flap-half {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: calc(50% - 1.5px);
+  overflow: hidden;
+}
+
+.looks .flap-top {
+  top: 0;
+  border-radius: 0.16rem 0.16rem 0.04rem 0.04rem;
+  background: linear-gradient(180deg, #3a3228 0%, #241e18 100%);
+}
+
+.looks .flap-bot {
+  bottom: 0;
+  border-radius: 0.04rem 0.04rem 0.16rem 0.16rem;
+  background: linear-gradient(180deg, #1a1612 0%, #0c0a08 100%);
+}
+
+.looks .flap-leaf {
+  z-index: 3;
+  transform-origin: center bottom;
+  visibility: hidden;
+  box-shadow: 0 0.35rem 0.45rem rgba(0, 0, 0, 0.35);
+}
+
+.looks .flap-hinge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  z-index: 5;
+  height: 3px;
+  margin-top: -1.5px;
+  background: #000;
+  pointer-events: none;
+}
+
+.looks .flap-glyph {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
+  font-size: calc(var(--flap) * 1.55);
+  font-weight: 700;
+  line-height: 1;
+  color: #f4efe4;
+}
+
+.looks .flap-top .flap-glyph {
+  top: 0;
+}
+
+.looks .flap-bot .flap-glyph {
+  bottom: 0;
+}
+
+@media (max-width: 719px) {
+  .looks .flap-digit {
+    --flap: 1.15rem;
+  }
+
+  .looks .looks-board-row {
+    gap: 0.55rem 0.7rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
