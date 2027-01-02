@@ -35,136 +35,132 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
       </p>
 
       <div class="looks-board" role="group" aria-label="Summary counts">
-        <p class="looks-board-mark" aria-hidden="true">◇ LOOKS TERMINAL · BERLIN ◇</p>
+        <p class="looks-board-mark">Opens</p>
+        <p class="looks-since" data-looks-since></p>
         <div class="looks-board-row">
           <article class="looks-bay">
-            <p class="looks-bay-label">Today</p>
             <p class="card-num" data-looks="today">—</p>
+            <p class="looks-bay-label">Today</p>
           </article>
           <article class="looks-bay">
-            <p class="looks-bay-label">7 days</p>
             <p class="card-num" data-looks="week">—</p>
+            <p class="looks-bay-label">7 days</p>
           </article>
           <article class="looks-bay">
-            <p class="looks-bay-label">Month</p>
             <p class="card-num" data-looks="month">—</p>
+            <p class="looks-bay-label">Month</p>
           </article>
           <article class="looks-bay">
-            <p class="looks-bay-label">Year</p>
             <p class="card-num" data-looks="year">—</p>
+            <p class="looks-bay-label">Year</p>
           </article>
           <article class="looks-bay">
-            <p class="looks-bay-label">Total</p>
             <p class="card-num" data-looks="total">—</p>
+            <p class="looks-bay-label">Total</p>
           </article>
         </div>
-        <p class="looks-since" data-looks-since></p>
         <p class="looks-board-mark looks-people-mark">People · once per window</p>
+        <p class="looks-since" data-people-since>People from the day a visitor id is stored</p>
         <div class="looks-board-row" role="group" aria-label="People">
           <article class="looks-bay">
-            <p class="looks-bay-label">Today</p>
             <p class="card-num" data-people="today">—</p>
+            <p class="looks-bay-label">Today</p>
           </article>
           <article class="looks-bay">
-            <p class="looks-bay-label">7 days</p>
             <p class="card-num" data-people="week">—</p>
+            <p class="looks-bay-label">7 days</p>
           </article>
           <article class="looks-bay">
-            <p class="looks-bay-label">Month</p>
             <p class="card-num" data-people="month">—</p>
+            <p class="looks-bay-label">Month</p>
           </article>
           <article class="looks-bay">
-            <p class="looks-bay-label">Year</p>
             <p class="card-num" data-people="year">—</p>
+            <p class="looks-bay-label">Year</p>
           </article>
           <article class="looks-bay">
-            <p class="looks-bay-label">Total</p>
             <p class="card-num" data-people="total">—</p>
+            <p class="looks-bay-label">Total</p>
           </article>
         </div>
-        <p class="looks-since" data-people-since>People from the day a visitor id is stored</p>
       </div>
       <script is:inline>
         (function () {
-          var DIGITS = '0123456789';
-          var reduce =
-            window.matchMedia &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (window.__looksFlaps) return;
+          window.__looksFlaps = true;
+
+          function half(which) {
+            var el = document.createElement('span');
+            el.className = 'flap-half flap-' + which;
+            var glyph = document.createElement('span');
+            glyph.className = 'flap-glyph';
+            el.appendChild(glyph);
+            return el;
+          }
+
+          function makeDigit() {
+            var digit = document.createElement('span');
+            digit.className = 'flap-digit';
+            digit.setAttribute('aria-hidden', 'true');
+            var top = half('top');
+            top.classList.add('flap-back');
+            var bot = half('bot');
+            var leaf = half('top');
+            leaf.classList.add('flap-leaf');
+            var hinge = document.createElement('span');
+            hinge.className = 'flap-hinge';
+            digit.appendChild(top);
+            digit.appendChild(bot);
+            digit.appendChild(leaf);
+            digit.appendChild(hinge);
+            return digit;
+          }
+
+          function writeNum(el, value) {
+            var glyph = el.querySelector('.flap-glyph');
+            if (glyph) glyph.textContent = value;
+          }
+
+          function paintStatic(digit, value) {
+            var leaf = digit.querySelector('.flap-leaf');
+            writeNum(digit.querySelector('.flap-back'), value);
+            writeNum(digit.querySelector('.flap-bot'), value);
+            writeNum(leaf, value);
+            leaf.style.visibility = 'hidden';
+            leaf.style.transform = 'none';
+            digit.setAttribute('data-n', value);
+          }
 
           function parseTarget(raw) {
             var text = String(raw || '').trim();
-            if (!text || text === '—' || text === '-' || text === '–') return null;
+            if (!text || text === '—' || text === '-' || text === '–') return '—';
             var digits = text.replace(/[^\d]/g, '');
-            if (!digits) return null;
-            return (digits.replace(/^0+(?=\d)/, '') || '0').slice(0, 5);
-          }
-
-          function wait(ms) {
-            return new Promise(function (resolve) {
-              setTimeout(resolve, ms);
-            });
-          }
-
-          function flapHtml(ch) {
-            return (
-              '<span class="solari-flap" aria-hidden="true">' +
-              '<span class="solari-flap-text">' +
-              ch +
-              '</span>' +
-              '</span>'
-            );
-          }
-
-          async function flipTo(flap, toCh) {
-            var text = flap.querySelector('.solari-flap-text');
-            if (!text) return;
-            if (reduce) {
-              text.textContent = toCh;
-              return;
-            }
-            flap.classList.remove('is-flipping');
-            void flap.offsetWidth;
-            flap.classList.add('is-flipping');
-            await wait(140);
-            text.textContent = toCh;
-            await wait(160);
-            flap.classList.remove('is-flipping');
-          }
-
-          async function runFlap(flap, finalCh, delay) {
-            await wait(delay);
-            var text = flap.querySelector('.solari-flap-text');
-            if (!text) return;
-            if (reduce || finalCh === '—') {
-              text.textContent = finalCh;
-              return;
-            }
-            var spins = 3 + Math.floor(Math.random() * 3);
-            for (var i = 0; i < spins; i++) {
-              var next =
-                i === spins - 1 ? finalCh : DIGITS[Math.floor(Math.random() * 10)];
-              await flipTo(flap, next);
-            }
-            if (text.textContent !== finalCh) await flipTo(flap, finalCh);
+            if (!digits) return '—';
+            return digits.replace(/^0+(?=\d)/, '') || '0';
           }
 
           function mount(el) {
             if (!el || el.dataset.flapReady === '1') return;
             if (!el.classList.contains('card-num')) return;
             var target = parseTarget(el.textContent);
-            var chars = target ? target.split('') : ['—'];
             el.dataset.flapReady = '1';
-            el.setAttribute('aria-label', target || '—');
-            el.classList.add('is-solari');
-            el.innerHTML =
-              '<span class="solari-row">' + chars.map(flapHtml).join('') + '</span>';
-            el.querySelectorAll('.solari-flap').forEach(function (flap, i) {
-              runFlap(flap, chars[i], 60 + i * 90);
-            });
+            el.setAttribute('aria-label', target);
+            el.classList.add('is-flap');
+            var row = document.createElement('span');
+            row.className = 'flap-row';
+            for (var i = 0; i < target.length; i++) {
+              var digit = makeDigit();
+              paintStatic(digit, target.charAt(i));
+              row.appendChild(digit);
+            }
+            el.textContent = '';
+            el.appendChild(row);
           }
 
           function boot() {
-            document.querySelectorAll('.card-num[data-looks], .card-num[data-people]').forEach(mount);
+            document
+              .querySelectorAll('.card-num[data-looks], .card-num[data-people]')
+              .forEach(mount);
           }
 
           if (document.readyState === 'loading') {
@@ -351,81 +347,31 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
 
 <style>
   .looks {
-    max-width: 46rem;
+    max-width: 52rem;
     font-variant-numeric: tabular-nums lining-nums;
   }
 
-  /* 1970s–80s CRT terminal strip — top row only */
   .looks-board {
-    --crt: #ffb000;
-    --crt-dim: #c47a00;
-    --crt-bg: #070904;
     margin: 1.75rem 0 2.25rem;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    padding: 0.95rem 0.85rem 1.1rem;
-    border-radius: 0.35rem;
-    border: 3px solid #2a2a22;
-    background:
-      radial-gradient(ellipse 90% 70% at 50% 40%, rgba(255, 176, 0, 0.07), transparent 70%),
-      var(--crt-bg);
-    box-shadow:
-      inset 0 0 0 1px #111,
-      inset 0 0 40px rgba(0, 0, 0, 0.85),
-      0 0 18px rgba(255, 176, 0, 0.08),
-      0 12px 28px rgba(0, 0, 0, 0.5);
-  }
-
-  .looks-board::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-    background: repeating-linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0.18) 0,
-      rgba(0, 0, 0, 0.18) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-    opacity: 0.55;
-  }
-
-  .looks-board::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    pointer-events: none;
-    background: radial-gradient(ellipse 75% 65% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.55) 100%);
+    padding: 1.15rem 1rem 1.25rem;
+    background: #070605;
+    color: #f4efe4;
   }
 
   .looks-board-mark {
-    position: relative;
-    z-index: 2;
-    margin: 0 0 0.85rem;
-    color: var(--crt);
-    font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
-    font-size: 0.78rem;
+    margin: 0;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     text-align: center;
-    text-shadow: 0 0 8px rgba(255, 176, 0, 0.55);
+    color: var(--amber-hot, #f0c27a);
   }
 
   .looks-since {
-    position: relative;
-    z-index: 2;
-    margin: 0.75rem 0 0;
-    color: var(--crt-dim);
-    font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
-    font-size: 0.72rem;
-    letter-spacing: 0.02em;
+    margin: 0.25rem 0 0;
+    color: rgba(238, 243, 247, 0.78);
     text-align: center;
-    text-shadow: 0 0 6px rgba(255, 176, 0, 0.25);
   }
 
   .looks-since:empty {
@@ -433,146 +379,45 @@ const postcardWallJson = JSON.stringify(postcardWall).replace(/</g, '\\u003c');
   }
 
   .looks-people-mark {
-    margin-top: 1.15rem;
+    margin-top: 1.35rem;
   }
 
   .looks-board-row {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.55rem;
-  }
-
-  @media (max-width: 719px) {
-    .looks-board-row {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.7rem 0.95rem;
+    margin: 0.65rem 0 0;
   }
 
   .looks-bay {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.45rem;
     min-width: 0;
-    overflow: hidden;
   }
 
   .looks-bay-label {
-    margin: 0;
-    color: var(--crt-dim);
-    font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
-    font-size: 0.6rem;
+    margin: 0.32rem 0 0;
+    font-size: 0.68rem;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     text-align: center;
-    text-shadow: 0 0 6px rgba(255, 176, 0, 0.25);
+    color: rgba(238, 243, 247, 0.62);
   }
 
   .card-num {
     margin: 0;
-    max-width: 100%;
-    overflow: hidden;
-    color: var(--crt);
+    color: #f4efe4;
     font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
     font-size: 1.25rem;
     font-weight: 700;
     line-height: 1;
   }
 
-  .card-num.is-solari {
+  .card-num.is-flap {
     display: flex;
     justify-content: center;
-  }
-
-  .solari-row {
-    display: inline-flex;
-    gap: 3px;
-    align-items: center;
-    justify-content: center;
-    max-width: 100%;
-  }
-
-  .solari-flap {
-    position: relative;
-    flex: 0 0 auto;
-    width: 22px;
-    height: 34px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 2px;
-    border: 1px solid rgba(255, 176, 0, 0.18);
-    background:
-      linear-gradient(180deg, #12180c 0%, #0a0e06 48%, #050703 52%, #0c1208 100%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 176, 0, 0.08),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.7),
-      0 0 6px rgba(255, 176, 0, 0.12);
-    overflow: hidden;
-    perspective: 240px;
-  }
-
-  .solari-flap::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    z-index: 2;
-    height: 2px;
-    margin-top: -1px;
-    background: rgba(0, 0, 0, 0.92);
-    pointer-events: none;
-  }
-
-  .solari-flap-text {
-    position: relative;
-    z-index: 1;
-    color: var(--crt);
-    font-family: 'Courier New', 'Lucida Console', ui-monospace, monospace;
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1;
-    text-shadow: 0 0 6px rgba(255, 176, 0, 0.65);
-    transform-origin: 50% 50%;
-  }
-
-  .solari-flap.is-flipping .solari-flap-text {
-    animation: solari-tick 0.3s ease-in-out;
-  }
-
-  @keyframes solari-tick {
-    0% {
-      transform: rotateX(0deg);
-    }
-    45% {
-      transform: rotateX(-90deg);
-    }
-    55% {
-      transform: rotateX(-90deg);
-    }
-    100% {
-      transform: rotateX(0deg);
-    }
-  }
-
-  @media (max-width: 719px) {
-    .solari-flap {
-      width: 18px;
-      height: 28px;
-    }
-
-    .solari-flap-text {
-      font-size: 15px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .solari-flap.is-flipping .solari-flap-text {
-      animation: none;
-    }
   }
 </style>
